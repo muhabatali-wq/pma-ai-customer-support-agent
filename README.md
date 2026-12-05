@@ -1,269 +1,221 @@
-﻿# 🤖 P&MA AI Customer Support Agent
+﻿# P&MA AI Customer Support Agent
 
+An AI-powered customer support, lead management, and sales assistance system developed by **P&MA AI Systems** using Python, Streamlit, Google Gemini AI, and SQLite.
 
+## Overview
 
-An AI-powered customer support and lead management system developed by **P&MA AI Systems**, using Python, Streamlit, Gemini AI, and SQLite.
+P&MA AI Customer Support Agent helps businesses automate customer communication, classify customer inquiries, capture potential leads, manage follow-ups, and organize sales activities through an administrative dashboard.
 
+## Features
 
+### AI Customer Support
+- Google Gemini-powered customer responses
+- ORDER and INQUIRY classification
+- Customer information extraction
+- Conversation history management
 
-# 🚀 Overview
+### Lead Management
+- Automatic lead extraction
+- Customer search and status management
+- Lead priority and scoring
+- Customer contact information management
+- CSV export
 
+### Customer Analytics
+- Real and test customer separation
+- Manual conversation verification
+- Real and test conversation analytics
+- Unverified conversation tracking
+- Test records excluded from business revenue analytics
 
+### AI Sales Assistant
+- Business performance analysis
+- Lead and order statistics
+- Lead priority analysis
+- Revenue analysis with separate PKR and USD totals
+- AI-generated sales recommendations
 
-P&MA AI Customer Support Agent helps businesses manage customer conversations, identify potential orders and inquiries, capture leads, send email notifications, and organize customer follow-ups.
+### AI Proposal Generator
+- AI-assisted business proposals
+- Editable proposal content
+- PKR and USD pricing support
+- Project timeline and pricing validation
+- PDF proposal generation
+- Saved proposal history
 
+### Email Automation
+- New order email notifications
+- Customer follow-up emails
+- Follow-up history
+- Scheduled customer reminders
 
+## Technology Stack
 
-# ✨ Features
+| Technology | Purpose |
+|---|---|
+| Python 3.11 | Application development |
+| Streamlit | Customer interface and admin dashboard |
+| Google Gemini API | AI responses and analysis |
+| SQLite | Customer and conversation database |
+| Pandas | Data processing and analytics |
+| Python-dotenv | Environment configuration |
+| ReportLab | PDF proposal generation |
+| Gmail SMTP | Email notifications |
 
-
-
-\- AI-powered customer support using Google Gemini
-
-\- Automatic ORDER and INQUIRY classification
-
-\- Customer information and lead extraction
-
-\- SQLite database for customer records and conversations
-
-\- Admin dashboard for lead management
-
-\- Customer search and lead status tracking
-
-\- CSV export
-
-\- Automatic email notifications for new orders
-
-\- Customer follow-up email system
-
-\- Scheduled follow-up reminders
-
-\- Customer conversation history
-
-
-
-# 🛠️ Technology Stack
-
-
-
-\- Python 3.11
-
-\- Streamlit
-
-\- Google Gemini API
-
-\- SQLite
-
-\- Pandas
-
-\- Python-dotenv
-
-\- Gmail SMTP
-
-
-
-# 📁 Project Structure
-
-
+## Project Structure
 
 ```text
-
 AI-Customer-Support-Agent/
-
 │
-
 ├── app.py
-
 ├── admin.py
-
-├── ai\_agent.py
-
+├── ai_agent.py
+├── ai_proposal.py
+├── sales_assistant.py
+├── lead_scoring.py
+├── proposal_generator.py
 ├── database.py
-
 ├── notifications.py
-
-├── reminder\_worker.py
-
+├── reminder_worker.py
+├── update_lead_scores.py
+├── verify_scoring.py
+├── cleanup_test_lead.py
 ├── requirements.txt
-
 ├── .gitignore
-
-├── .env                 # Keep private; do not upload
-
-└── data/
-
-&#x20;   └── customer\_support.db
-
+├── README.md
+│
+├── data/
+│   └── customer_support.db
+│
+└── generated_proposals/
 ```
 
+Note: The database, environment files, and generated customer proposals are local application data and should not be uploaded to a public repository.
 
+## Installation
 
-# ⚙️ Installation
-
-
-
-# 1. Clone the repository
-
-
+### 1. Clone the repository
 
 ```bash
-
 git clone https://github.com/muhabatali-wq/pma-ai-customer-support-agent.git
-
 cd pma-ai-customer-support-agent
-
 ```
 
-
-
-# 2. Create a virtual environment
-
-
+### 2. Create a virtual environment
 
 ```bash
-
 python -m venv .venv
-
 ```
 
-
-
-Activate it on Windows:
-
-
+Activate on Windows PowerShell:
 
 ```powershell
-
-.venv\\Scripts\\Activate.ps1
-
+.venv\Scripts\Activate.ps1
 ```
 
-
-
-# 3. Install dependencies
-
-
+### 3. Install dependencies
 
 ```bash
-
-pip install -r requirements.txt
-
+python -m pip install -r requirements.txt
 ```
 
-
-
-# 4. Configure environment variables
-
-
+### 4. Configure environment variables
 
 Create a `.env` file in the project root:
 
-
-
 ```env
-
-GEMINI\_API\_KEY=your\_gemini\_api\_key
-
-GMAIL\_SENDER=your\_email@gmail.com
-
-GMAIL\_APP\_PASSWORD=your\_gmail\_app\_password
-
-NOTIFICATION\_EMAIL=your\_notification\_email@gmail.com
-
+GEMINI_API_KEY=your_gemini_api_key
+GMAIL_SENDER=your_email@gmail.com
+GMAIL_APP_PASSWORD=your_gmail_app_password
+NOTIFICATION_EMAIL=your_notification_email@gmail.com
 ```
 
+Use your own valid credentials. Never publish your API key, Gmail app password, or private customer information.
 
-
-Never upload your `.env` file or share your API keys and email app password.
-
-
-
-# 5. Run the customer support application
-
-
+### 5. Start the customer application
 
 ```bash
-
 streamlit run app.py
-
 ```
 
+### 6. Start the admin dashboard
 
-
-# 6. Run the admin dashboard
-
-
-
-Open another terminal in the project directory:
-
-
+Open another PowerShell terminal in the project directory, activate the virtual environment, and run:
 
 ```bash
-
 streamlit run admin.py
-
 ```
 
+## Customer and Sales Workflow
 
+1. A customer sends a message through the application.
+2. Gemini generates a customer support response.
+3. The system identifies ORDER or INQUIRY intent.
+4. Customer information can be extracted and saved as a lead.
+5. Lead scoring evaluates available customer information.
+6. The admin dashboard displays leads and conversations.
+7. Authorized staff can review and verify conversations.
+8. The sales assistant analyzes eligible real customer records.
+9. A proposal can be generated and exported as a PDF.
+10. Follow-up emails and reminders support customer management.
 
-# 📧 Email Automation
+## Lead Scoring
 
+The lead scoring module evaluates available information such as:
 
+- Customer intent
+- Email and phone availability
+- Business name
+- Requirement details
+- Relevant service keywords
 
-The application supports:
+The system assigns a numerical score and priority category. Scores are automated indicators, not guarantees that a lead will become a customer.
 
-\- New order email notifications
+## Real and Test Data Separation
 
-\- Customer follow-up emails
+The dashboard supports separate real and test customer analytics.
 
-\- Scheduled lead reminders
+- Test leads are excluded from business performance and revenue calculations.
+- Conversations can be manually classified as real or test.
+- Unverified conversations remain identifiable for review.
+- Test records remain available for development and testing.
 
+Always verify customer records before treating them as actual business opportunities or revenue.
 
+## Email Reminders
 
-Reminder automation uses Windows Task Scheduler in the local setup. Cloud deployment requires a separate scheduled-job configuration.
+The application supports scheduled reminders through Windows Task Scheduler in the local Windows setup.
 
+For a new installation, configure the scheduled task separately. The computer must be running and available when the task is scheduled.
 
+Cloud deployment requires a separate scheduled-job configuration.
 
-# 🔐 Security
+## Security
 
+- API credentials are stored in environment variables.
+- `.env` files are excluded from Git.
+- Local SQLite databases are excluded from Git.
+- Generated proposal PDFs are excluded from Git.
+- Backup files are excluded from Git.
+- Customer information should never be published without authorization.
 
+## Limitations and Responsible Use
 
-\- API keys and email credentials are stored in environment variables.
+- Gemini responses depend on API availability and model output.
+- Internet access is required for cloud AI and email services.
+- Email delivery depends on valid SMTP configuration.
+- Lead scores and AI recommendations require human review.
+- Proposal content and commercial terms should be reviewed and approved before sending.
+- Local scheduled reminders require the computer to be available.
 
-\- `.env` and local database files are excluded from Git.
-
-\- Never commit private credentials or customer information.
-
-
-
-# 🎯 Project Goal
-
-
-
-To help businesses improve customer communication, automate repetitive support tasks, and manage potential customers more efficiently.
-
-
-
-# 👨‍💻 Developer
-
-
+## Developer
 
 **P&MA AI Systems**
 
-
-
 AI Automation | AI Agents | AI Software Solutions
-
-
 
 GitHub: https://github.com/muhabatali-wq
 
+---
 
-
-\---
-
-
-
-*Built with Python and Google Gemini AI.*
-
-
+Built with Python, Streamlit, Google Gemini AI, and SQLite.

@@ -6,3 +6,12 @@ __pycache__/
 *.sqlite3
 *.log
 *_backup.py
+generated_proposals/
+
+admin_before_*.py
+
+database_before_*.py
+
+.env.*
+
+README_before_*.md

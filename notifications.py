@@ -75,3 +75,69 @@ Muhabat Ali Panhwar
         subject,
         body
     )
+
+def send_proposal_email(
+    customer_email,
+    customer_name,
+    proposal_code,
+    price,
+    currency,
+    pdf_path
+):
+    sender = os.getenv("GMAIL_SENDER")
+    app_password = os.getenv("GMAIL_APP_PASSWORD")
+
+    if not sender or not app_password:
+        raise ValueError("Gmail settings are missing from .env")
+
+    if not customer_email or "@" not in customer_email:
+        raise ValueError("Invalid customer email address")
+
+    if not pdf_path or not os.path.isfile(pdf_path):
+        raise FileNotFoundError("Proposal PDF file not found.")
+
+    subject = f"Project Proposal {proposal_code} - P&MA AI Systems"
+
+    body = f"""
+Hello {customer_name},
+
+Thank you for your interest in P&MA AI Systems.
+
+Please find your project proposal attached.
+
+Proposal Reference: {proposal_code}
+Project Investment: {currency} {float(price):,.2f}
+
+Please review the attached proposal and let us know if you have
+any questions or would like to discuss the next steps.
+
+We look forward to working with you.
+
+Best regards,
+P&MA AI Systems
+Muhabat Ali Panhwar
+Email: muhabatali762@gmail.com
+"""
+
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = sender
+    message["To"] = customer_email
+    message.set_content(body)
+
+    with open(pdf_path, "rb") as pdf_file:
+        pdf_data = pdf_file.read()
+
+    message.add_attachment(
+        pdf_data,
+        maintype="application",
+        subtype="pdf",
+        filename=os.path.basename(pdf_path)
+    )
+
+    with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as smtp:
+        smtp.starttls()
+        smtp.login(sender, app_password)
+        smtp.send_message(message)
+
+    return True

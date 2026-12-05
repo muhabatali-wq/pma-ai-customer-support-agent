@@ -1,3 +1,4 @@
+
 import streamlit as st
 import uuid
 
@@ -11,23 +12,60 @@ from database import (
 )
 from notifications import send_notification
 
+
 st.set_page_config(
     page_title="P&MA AI Support",
     page_icon="🤖",
     layout="wide"
 )
 
+init_db()
+
 st.title("🤖 P&MA AI Customer Support")
 st.caption("Intelligent Customer Support powered by Gemini AI")
 
 
+# Message Classification
 def classify_message(message):
-    order_words = [
-        "order", "delivery", "shipment",
-        "tracking", "refund", "payment"
+    message = message.lower()
+
+    order_phrases = [
+        "i want to order",
+        "i want an ai",
+        "i need an ai",
+        "i want to build",
+        "i need to build",
+        "build an ai website",
+        "create an ai website",
+        "develop an ai website",
+        "ai ecommerce website",
+        "ecommerce website",
+        "website for my ecommerce business",
+        "ai chatbot",
+        "product recommendations",
+        "i want a chatbot",
+        "i need a chatbot",
+        "hire you",
+        "get your services",
+        "looking to build",
+        "looking for an ai website",
+        "purchase",
+        "quotation",
+        "price for",
+        "cost of"
     ]
 
-    message = message.lower()
+    order_words = [
+        "order",
+        "delivery",
+        "shipment",
+        "tracking",
+        "refund",
+        "payment"
+    ]
+
+    if any(phrase in message for phrase in order_phrases):
+        return "ORDER"
 
     if any(word in message for word in order_words):
         return "ORDER"
@@ -65,13 +103,14 @@ with st.sidebar:
 
     st.subheader("Features")
     st.write("✅ Gemini AI responses")
-    st.write("✅ Order classification")
+    st.write("✅ Improved order classification")
     st.write("✅ Customer inquiries")
     st.write("✅ SQLite database storage")
     st.write("✅ Conversation memory")
     st.write("✅ Automatic lead extraction")
+    st.write("✅ Gmail order notifications")
 
-    if st.button("Clear Chat", use_container_width=True):
+    if st.button("Clear Chat", width="stretch"):
         st.session_state.session_id = str(uuid.uuid4())
         st.session_state.messages = []
         st.rerun()
@@ -140,9 +179,6 @@ if prompt:
             st.error(f"AI Error: {error}")
 
     # Extract and save customer lead
-    
-
-    # Extract and save customer lead
     try:
         with st.spinner("Extracting customer lead..."):
             lead = extract_customer_lead(
@@ -157,12 +193,15 @@ if prompt:
             lead.get("phone"),
             lead.get("business_name")
         ]):
+
+            lead_intent = lead.get("intent") or category
+
             save_lead(
                 session_id=st.session_state.session_id,
                 customer_name=lead.get("customer_name"),
                 business_type=lead.get("business_type"),
                 requirement=lead.get("requirement"),
-                intent=lead.get("intent", "INQUIRY"),
+                intent=lead_intent,
                 email=lead.get("email"),
                 phone=lead.get("phone"),
                 business_name=lead.get("business_name")
@@ -185,11 +224,13 @@ if prompt:
             saved_lead = cursor.fetchone()
             connection.close()
 
+            # Send notification for new ORDER leads
             if (
                 saved_lead
                 and saved_lead[7] == "ORDER"
                 and not saved_lead[8]
             ):
+
                 customer_name = saved_lead[1] or "Not provided"
                 business_name = saved_lead[2] or "Not provided"
                 business_type = saved_lead[3] or "Not provided"
@@ -230,7 +271,9 @@ Please contact this customer.
                     connection.commit()
                     connection.close()
 
-                    st.success("ORDER notification sent to your Gmail!")
+                    st.success(
+                        "ORDER notification sent to your Gmail!"
+                    )
 
                 except Exception as email_error:
                     st.warning(
