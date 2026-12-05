@@ -50,6 +50,8 @@ def init_db():
         "business_name": "TEXT",
         "lead_status": "TEXT DEFAULT 'New'",
         "email_notified": "INTEGER DEFAULT 0",
+        "inquiry_notified": "INTEGER DEFAULT 0",
+        "order_notified": "INTEGER DEFAULT 0",
         "reminder_due_at": "TEXT",
         "reminder_sent": "INTEGER DEFAULT 0",
         "lead_score": "INTEGER DEFAULT 0",

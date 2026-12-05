@@ -213,33 +213,51 @@ if prompt:
             connection = get_connection()
             cursor = connection.cursor()
 
+
             cursor.execute("""
                 SELECT id, customer_name, business_name,
                        business_type, requirement, email,
-                       phone, intent, email_notified
+                       phone, intent, inquiry_notified,
+                       order_notified
                 FROM leads
                 WHERE session_id = ?
+                ORDER BY id DESC
+                LIMIT 1
             """, (st.session_state.session_id,))
 
             saved_lead = cursor.fetchone()
             connection.close()
 
-            # Send notification for new ORDER leads
-            if (
-                saved_lead
-                and saved_lead[7] == "ORDER"
-                and not saved_lead[8]
-            ):
+            # Send separate notifications for ORDER and INQUIRY
+            if saved_lead and saved_lead[7] in ("ORDER", "INQUIRY"):
 
-                customer_name = saved_lead[1] or "Not provided"
-                business_name = saved_lead[2] or "Not provided"
-                business_type = saved_lead[3] or "Not provided"
-                requirement = saved_lead[4] or "Not provided"
-                customer_email = saved_lead[5] or "Not provided"
-                customer_phone = saved_lead[6] or "Not provided"
+                lead_category = saved_lead[7]
 
-                email_body = f"""
-New ORDER Lead Received - P&MA AI Systems
+                notified_column = (
+                    "inquiry_notified"
+                    if lead_category == "INQUIRY"
+                    else "order_notified"
+                )
+
+                already_notified = (
+                    saved_lead[8]
+                    if lead_category == "INQUIRY"
+                    else saved_lead[9]
+                )
+
+                if not already_notified:
+
+                    customer_name = saved_lead[1] or "Not provided"
+                    business_name = saved_lead[2] or "Not provided"
+                    business_type = saved_lead[3] or "Not provided"
+                    requirement = saved_lead[4] or "Not provided"
+                    customer_email = saved_lead[5] or "Not provided"
+                    customer_phone = saved_lead[6] or "Not provided"
+
+                    email_body = f"""
+New {lead_category} Lead Received - P&MA AI Systems
+
+Category: {lead_category}
 
 Customer Name: {customer_name}
 Business Name: {business_name}
@@ -253,32 +271,38 @@ Requirement:
 Please contact this customer.
 """
 
-                try:
-                    send_notification(
-                        "New ORDER Lead - P&MA AI Systems",
-                        email_body
-                    )
+                    try:
+                        send_notification(
+                            f"New {lead_category} Lead - P&MA AI Systems",
+                            email_body
+                        )
 
-                    connection = get_connection()
-                    cursor = connection.cursor()
+                        connection = get_connection()
+                        cursor = connection.cursor()
 
-                    cursor.execute("""
-                        UPDATE leads
-                        SET email_notified = 1
-                        WHERE id = ?
-                    """, (saved_lead[0],))
+                        cursor.execute(
+                            f"""
+                            UPDATE leads
+                            SET {notified_column} = 1,
+                                email_notified = 1
+                            WHERE id = ?
+                            """,
+                            (saved_lead[0],)
+                        )
 
-                    connection.commit()
-                    connection.close()
+                        connection.commit()
+                        connection.close()
 
-                    st.success(
-                        "ORDER notification sent to your Gmail!"
-                    )
+                        st.success(
+                            f"{lead_category} notification sent to your Gmail!"
+                        )
 
-                except Exception as email_error:
-                    st.warning(
-                        f"Lead saved, but email notification failed: {email_error}"
-                    )
+                    except Exception as email_error:
+                        st.warning(
+                            f"Lead saved, but email notification failed: {email_error}"
+                        )
+
+
 
         else:
             st.info("Customer details not available yet.")

@@ -92,15 +92,15 @@ def get_ai_response(message, history=None):
 
 def extract_customer_lead(history):
 
-    conversation = "\n".join(
+    conversation = "\\n".join(
         f"{item['role']}: {item['content']}"
         for item in history
     )
 
     prompt = f"""
-Analyze this customer conversation for P&MA AI Systems.
+Analyze the complete customer conversation for P&MA AI Systems.
 
-Extract these customer details:
+Extract these fields:
 - customer_name
 - business_type
 - business_name
@@ -109,14 +109,20 @@ Extract these customer details:
 - phone
 - intent
 
-Rules:
-1. Use null if information is not provided.
-2. Never invent customer information.
-3. Extract email and phone only when explicitly shared.
-4. intent must be INQUIRY or ORDER.
-5. ORDER means the customer shows genuine buying intent
-   or is ready to start a project.
-6. Return ONLY valid JSON.
+IMPORTANT EXTRACTION RULES:
+1. Review every message, including earlier messages.
+2. Extract information explicitly provided by the customer.
+3. Customer details may appear in any message, not only the latest one.
+4. Extract the customer's name if they introduce themselves.
+5. Extract business name only if explicitly provided.
+6. Extract email and phone exactly as provided.
+7. Do not confuse P&MA AI Systems with the customer's business.
+8. If a detail is missing, return null. Never invent information.
+9. Summarize the customer's actual requirement clearly.
+10. intent must be exactly INQUIRY or ORDER.
+11. ORDER means genuine buying intent or readiness to start.
+12. Otherwise classify as INQUIRY.
+13. Return only valid JSON matching the required structure.
 
 Customer conversation:
 {conversation}
