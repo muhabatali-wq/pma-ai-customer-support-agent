@@ -83,6 +83,11 @@ def notify_owner_if_needed(session_id):
     if category not in ("ORDER", "INQUIRY"):
         return
 
+    # Wait for contact details: a notification is claimed once per lead,
+    # so one without any way to reach the customer would waste it.
+    if not (customer_email or customer_phone):
+        return
+
     if not claim_lead_notification(lead_id, category):
         return
 
