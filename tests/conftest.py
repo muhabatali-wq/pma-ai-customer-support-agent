@@ -60,8 +60,9 @@ class _FakeModels:
 class FakeClient:
     instances = []
 
-    def __init__(self, api_key=None):
+    def __init__(self, api_key=None, http_options=None):
         self.api_key = api_key
+        self.http_options = http_options
         self.calls = []
         self.next_result = "OK"
         self.models = _FakeModels(self)
@@ -69,6 +70,7 @@ class FakeClient:
 
 
 types_stub.GenerateContentConfig = _Config
+types_stub.HttpOptions = _Config
 genai_stub.Client = FakeClient
 genai_stub.types = types_stub
 google_pkg.genai = genai_stub

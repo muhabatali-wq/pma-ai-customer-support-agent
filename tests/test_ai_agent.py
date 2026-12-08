@@ -100,3 +100,8 @@ def test_model_name_can_come_from_environment(monkeypatch):
     _client().next_result = "ok"
     ai_agent.get_ai_response("hi")
     assert _client().calls[-1]["model"] == "some-other-model"
+
+
+def test_client_gets_request_timeout():
+    client = _client()
+    assert client.http_options.timeout == ai_agent.GEMINI_TIMEOUT_MS
