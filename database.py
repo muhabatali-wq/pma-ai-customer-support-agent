@@ -234,6 +234,10 @@ def save_lead(
                     "phone": phone or existing_lead[6],
                     "business_name": business_name or existing_lead[7]
                 }
+
+                # An order never goes back to a plain inquiry.
+                if existing_lead[4] == "ORDER" and lead_data["intent"] == "INQUIRY":
+                    lead_data["intent"] = "ORDER"
             else:
                 lead_data = {
                     "customer_name": customer_name,

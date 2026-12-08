@@ -1,4 +1,5 @@
 import logging
+import os
 import time
 import uuid
 
@@ -26,6 +27,10 @@ from notifications import send_notification
 logger = logging.getLogger(__name__)
 
 GENERIC_ERROR = "Sorry, something went wrong on our side. Please try again in a moment."
+
+# Internal labels (message categories, feature list) are hidden from customers.
+# Set SHOW_INTERNAL_UI=1 only for demos or debugging.
+SHOW_INTERNAL_UI = os.getenv("SHOW_INTERNAL_UI", "").strip() == "1"
 
 
 st.set_page_config(
@@ -132,7 +137,9 @@ def handle_customer_message(prompt):
 
     with st.chat_message("user"):
         st.write(prompt)
-        st.caption(f"Category: {category}")
+
+        if SHOW_INTERNAL_UI:
+            st.caption(f"Category: {category}")
 
     with st.chat_message("assistant"):
         try:
@@ -183,14 +190,15 @@ with st.sidebar:
 
     st.divider()
 
-    st.subheader("Features")
-    st.write("✅ Gemini AI responses")
-    st.write("✅ Improved order classification")
-    st.write("✅ Customer inquiries")
-    st.write("✅ PostgreSQL database storage")
-    st.write("✅ Conversation memory")
-    st.write("✅ Automatic lead extraction")
-    st.write("✅ Gmail order notifications")
+    if SHOW_INTERNAL_UI:
+        st.subheader("Features")
+        st.write("✅ Gemini AI responses")
+        st.write("✅ Improved order classification")
+        st.write("✅ Customer inquiries")
+        st.write("✅ PostgreSQL database storage")
+        st.write("✅ Conversation memory")
+        st.write("✅ Automatic lead extraction")
+        st.write("✅ Gmail order notifications")
 
     if st.button("Clear Chat", width="stretch"):
         st.session_state.session_id = str(uuid.uuid4())
@@ -205,7 +213,11 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.write(message["content"])
 
-        if message["role"] == "user" and message.get("category"):
+        if (
+            SHOW_INTERNAL_UI
+            and message["role"] == "user"
+            and message.get("category")
+        ):
             st.caption(f"Category: {message['category']}")
 
 
