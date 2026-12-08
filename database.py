@@ -260,8 +260,7 @@ def save_lead(
                         business_name = %s,
                         lead_score = %s,
                         lead_priority = %s,
-                        ai_recommendation = %s,
-                        created_at = %s
+                        ai_recommendation = %s
                     WHERE id = %s
                 """, (
                     lead_data["customer_name"],
@@ -274,7 +273,6 @@ def save_lead(
                     score_result["score"],
                     score_result["priority"],
                     score_result["recommendation"],
-                    created_at,
                     lead_id
                 ))
             else:
