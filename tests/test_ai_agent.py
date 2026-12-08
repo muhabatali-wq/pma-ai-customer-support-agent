@@ -21,6 +21,8 @@ def _client():
 def test_import_without_key_does_not_crash(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     importlib.reload(ai_agent)  # must not raise
+    # A developer machine may have local Streamlit secrets with a real key.
+    monkeypatch.setattr(ai_agent.st, "secrets", {})
     with pytest.raises(RuntimeError):
         ai_agent._get_client()
 

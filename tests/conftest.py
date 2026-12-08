@@ -4,6 +4,12 @@ import sys
 import types
 from pathlib import Path
 
+# Never read a developer's real .env: tests must not pick up real keys,
+# database URLs or Gmail settings. Must run before the app modules import.
+import dotenv  # noqa: E402
+
+dotenv.load_dotenv = lambda *args, **kwargs: False
+
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
