@@ -105,7 +105,7 @@ with st.sidebar:
     st.write("✅ Gemini AI responses")
     st.write("✅ Improved order classification")
     st.write("✅ Customer inquiries")
-    st.write("✅ SQLite database storage")
+    st.write("✅ PostgreSQL database storage")
     st.write("✅ Conversation memory")
     st.write("✅ Automatic lead extraction")
     st.write("✅ Gmail order notifications")
@@ -220,7 +220,7 @@ if prompt:
                        phone, intent, inquiry_notified,
                        order_notified
                 FROM leads
-                WHERE session_id = ?
+                WHERE session_id = %s
                 ORDER BY id DESC
                 LIMIT 1
             """, (st.session_state.session_id,))
@@ -285,7 +285,7 @@ Please contact this customer.
                             UPDATE leads
                             SET {notified_column} = 1,
                                 email_notified = 1
-                            WHERE id = ?
+                            WHERE id = %s
                             """,
                             (saved_lead[0],)
                         )

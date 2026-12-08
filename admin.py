@@ -1,8 +1,9 @@
-import streamlit as st
+﻿import streamlit as st
 import pandas as pd
 
 from database import (
     get_connection,
+    init_db,
     save_followup,
     schedule_reminder,
     update_lead_revenue,
@@ -18,6 +19,18 @@ from sales_assistant import generate_sales_analysis
 from ai_proposal import generate_ai_proposal
 from proposal_generator import create_proposal_pdf
 
+
+def query_to_dataframe(query, params=None):
+    """Execute a PostgreSQL SELECT query and return a Pandas DataFrame."""
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(query, params or ())
+            columns = [column.name for column in cursor.description]
+            rows = cursor.fetchall()
+
+    return pd.DataFrame(rows, columns=columns)
+
+
 st.set_page_config(
     page_title="P&MA Admin Dashboard",
     page_icon="P",
@@ -29,27 +42,23 @@ st.subheader("Customer Support Admin Dashboard")
 st.caption("Manage customer leads, follow-ups and business inquiries")
 
 
+# Verify PostgreSQL database schema
+init_db()
+
 # Initialize manual conversation verification storage
 init_conversation_verification_table()
-
 
 # ==========================================
 # FETCH DATABASE RECORDS
 # ==========================================
 
-connection = get_connection()
-
-leads = pd.read_sql_query(
-    "SELECT * FROM leads ORDER BY id DESC",
-    connection
+leads = query_to_dataframe(
+    "SELECT * FROM leads ORDER BY id DESC"
 )
 
-messages = pd.read_sql_query(
-    "SELECT * FROM messages ORDER BY id DESC",
-    connection
+messages = query_to_dataframe(
+    "SELECT * FROM messages ORDER BY id DESC"
 )
-
-connection.close()
 
 
 # ==========================================
@@ -796,7 +805,14 @@ if not real_leads.empty:
 
             name = name if pd.notna(name) else "Unknown"
 
-            return f"{name} - {email}"
+            business = row["business_name"]
+            business = (
+                business
+                if pd.notna(business) and str(business).strip()
+                else "No Business"
+            )
+
+            return f"#{lead_id} - {name} ({business}) - {email}"
 
         with st.form("customer_followup_form"):
 
@@ -876,9 +892,7 @@ else:
 st.divider()
 st.header(" Follow-up Email History")
 
-connection = get_connection()
-
-followups = pd.read_sql_query(
+followups = query_to_dataframe(
     """
     SELECT
         followups.id,
@@ -891,11 +905,9 @@ followups = pd.read_sql_query(
     FROM followups
     LEFT JOIN leads ON followups.lead_id = leads.id
     ORDER BY followups.id DESC
-    """,
-    connection
+    """
 )
 
-connection.close()
 
 if not followups.empty:
 
@@ -996,10 +1008,20 @@ if not real_leads.empty:
 
     reminder_display = real_leads[reminder_columns].copy()
 
-    reminder_display["reminder_sent"] = (
-        reminder_display["reminder_sent"]
-        .fillna(0)
-        .map({1: "Sent", 0: "Pending"})
+    def get_reminder_status(row):
+        due_at = row["reminder_due_at"]
+
+        if pd.isna(due_at) or not str(due_at).strip():
+            return "Not Scheduled"
+
+        sent_value = row["reminder_sent"]
+        sent_value = 0 if pd.isna(sent_value) else int(sent_value)
+
+        return "Sent" if sent_value == 1 else "Scheduled / Pending"
+
+    reminder_display["reminder_sent"] = reminder_display.apply(
+        get_reminder_status,
+        axis=1
     )
 
     st.dataframe(
@@ -1141,7 +1163,7 @@ if not leads.empty:
 
         business = (
             business
-            if pd.notna(business)
+            if pd.notna(business) and str(business).strip()
             else "No Business Name"
         )
 
@@ -1193,8 +1215,8 @@ if not leads.empty:
             cursor.execute(
                 """
                 UPDATE leads
-                SET lead_status = ?
-                WHERE id = ?
+                SET lead_status = %s
+                WHERE id = %s
                 """,
                 (new_status, selected_lead_id)
             )

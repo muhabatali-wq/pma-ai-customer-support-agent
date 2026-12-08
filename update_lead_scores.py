@@ -1,41 +1,58 @@
+﻿import sys
 
-import sqlite3
-
+from database import get_connection
 from lead_scoring import calculate_lead_score
 
-DB_NAME = "data/customer_support.db"
 
-connection = sqlite3.connect(DB_NAME)
-connection.row_factory = sqlite3.Row
+def main():
+    apply_changes = "--apply" in sys.argv
 
-leads = connection.execute(
-    "SELECT * FROM leads"
-).fetchall()
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT id, intent, email, phone,
+                       business_name, requirement
+                FROM leads
+                ORDER BY id
+            """)
 
-updated = 0
+            columns = [column.name for column in cursor.description]
+            leads = [
+                dict(zip(columns, row))
+                for row in cursor.fetchall()
+            ]
 
-for lead in leads:
-    result = calculate_lead_score(dict(lead))
+            print(f"Found {len(leads)} customer leads.")
 
-    connection.execute(
-        """
-        UPDATE leads
-        SET lead_score = ?,
-            lead_priority = ?,
-            ai_recommendation = ?
-        WHERE id = ?
-        """,
-        (
-            result["score"],
-            result["priority"],
-            result["recommendation"],
-            lead["id"]
-        )
-    )
+            for lead in leads:
+                result = calculate_lead_score(lead)
 
-    updated += 1
+                print(
+                    f"Lead #{lead['id']}: "
+                    f"Score {result['score']}/100 | "
+                    f"Priority: {result['priority']}"
+                )
 
-connection.commit()
-connection.close()
+                if apply_changes:
+                    cursor.execute("""
+                        UPDATE leads
+                        SET lead_score = %s,
+                            lead_priority = %s,
+                            ai_recommendation = %s
+                        WHERE id = %s
+                    """, (
+                        result["score"],
+                        result["priority"],
+                        result["recommendation"],
+                        lead["id"]
+                    ))
 
-print(f"Successfully scored {updated} customer leads!")
+    if apply_changes:
+        print("Successfully updated lead scores in PostgreSQL.")
+    else:
+        print("PREVIEW ONLY: No database records were changed.")
+        print("Use --apply to save these scores.")
+
+
+if __name__ == "__main__":
+    main()

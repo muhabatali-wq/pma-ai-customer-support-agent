@@ -15,3 +15,10 @@ database_before_*.py
 .env.*
 
 README_before_*.md
+.neon
+node_modules/
+
+# Local backups and migration snapshots
+backups/
+*_before_*.py
+*_before_*.txt
