@@ -23,3 +23,6 @@ backups/
 *_before_*.py
 *_before_*.txt
 .streamlit/secrets.toml
+
+*.backup_*
+node_modules/
