@@ -308,6 +308,89 @@ def save_lead(
                 ))
 
 
+# Fixed SQL per category: column names are never built from variables.
+_NOTIFICATION_CLAIM_SQL = {
+    "INQUIRY": """
+        UPDATE leads
+        SET inquiry_notified = 1,
+            email_notified = 1
+        WHERE id = %s
+          AND COALESCE(inquiry_notified, 0) = 0
+        RETURNING id
+    """,
+    "ORDER": """
+        UPDATE leads
+        SET order_notified = 1,
+            email_notified = 1
+        WHERE id = %s
+          AND COALESCE(order_notified, 0) = 0
+        RETURNING id
+    """,
+}
+
+_NOTIFICATION_RELEASE_SQL = {
+    "INQUIRY": """
+        UPDATE leads
+        SET inquiry_notified = 0,
+            email_notified = CASE
+                WHEN COALESCE(order_notified, 0) = 1 THEN 1 ELSE 0 END
+        WHERE id = %s
+    """,
+    "ORDER": """
+        UPDATE leads
+        SET order_notified = 0,
+            email_notified = CASE
+                WHEN COALESCE(inquiry_notified, 0) = 1 THEN 1 ELSE 0 END
+        WHERE id = %s
+    """,
+}
+
+
+def get_lead_for_notification(session_id):
+    """Latest lead of a session: (id, name, business_name, business_type,
+    requirement, email, phone, intent), or None."""
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT id, customer_name, business_name, business_type,
+                       requirement, email, phone, intent
+                FROM leads
+                WHERE session_id = %s
+                ORDER BY id DESC
+                LIMIT 1
+            """, (session_id,))
+            return cursor.fetchone()
+
+
+def claim_lead_notification(lead_id, category):
+    """Atomically mark a lead notification as taken.
+
+    Returns True only for the one caller that changed the flag from 0 to 1,
+    so two quick reruns can never both send the same notification.
+    """
+    sql = _NOTIFICATION_CLAIM_SQL.get(category)
+
+    if sql is None:
+        raise ValueError("Category must be INQUIRY or ORDER.")
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(sql, (lead_id,))
+            return cursor.fetchone() is not None
+
+
+def release_lead_notification(lead_id, category):
+    """Undo claim_lead_notification after the email failed."""
+    sql = _NOTIFICATION_RELEASE_SQL.get(category)
+
+    if sql is None:
+        raise ValueError("Category must be INQUIRY or ORDER.")
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(sql, (lead_id,))
+
+
 def save_followup(lead_id, customer_email, subject, message):
     with get_connection() as connection:
         with connection.cursor() as cursor:
