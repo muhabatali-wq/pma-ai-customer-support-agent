@@ -1,5 +1,7 @@
 
+import math
 import os
+import uuid
 from pathlib import Path
 from datetime import datetime, timedelta
 
@@ -29,7 +31,7 @@ def get_connection():
             "or Streamlit Cloud Secrets."
         )
 
-    return psycopg.connect(database_url)
+    return psycopg.connect(database_url, connect_timeout=15)
 
 
 def init_db():
@@ -197,13 +199,17 @@ def save_lead(
     customer_name=None,
     business_type=None,
     requirement=None,
-    intent="INQUIRY",
+    intent=None,
     email=None,
     phone=None,
     business_name=None
 ):
     with get_connection() as connection:
         with connection.cursor() as cursor:
+            # Serialize concurrent saves of the same session (no duplicate leads).
+            cursor.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))", (session_id,)
+            )
             cursor.execute("""
                 SELECT
                     id, customer_name, business_type, requirement,
@@ -223,7 +229,7 @@ def save_lead(
                     "customer_name": customer_name or existing_lead[1],
                     "business_type": business_type or existing_lead[2],
                     "requirement": requirement or existing_lead[3],
-                    "intent": intent or existing_lead[4],
+                    "intent": intent or existing_lead[4] or "INQUIRY",
                     "email": email or existing_lead[5],
                     "phone": phone or existing_lead[6],
                     "business_name": business_name or existing_lead[7]
@@ -233,7 +239,7 @@ def save_lead(
                     "customer_name": customer_name,
                     "business_type": business_type,
                     "requirement": requirement,
-                    "intent": intent,
+                    "intent": intent or "INQUIRY",
                     "email": email,
                     "phone": phone,
                     "business_name": business_name
@@ -529,6 +535,9 @@ def update_lead_revenue(lead_id, amount, currency):
 
     amount = float(amount)
 
+    if not math.isfinite(amount):
+        raise ValueError("Revenue amount must be a finite number.")
+
     if amount <= 0:
         raise ValueError("Revenue amount must be greater than zero.")
 
@@ -583,10 +592,11 @@ def save_proposal(
     timeline,
     pdf_path=None
 ):
-    import uuid
-
     currency = str(currency).upper()
     price = float(price)
+
+    if not math.isfinite(price):
+        raise ValueError("Price must be a finite number.")
 
     if currency not in ("PKR", "USD"):
         raise ValueError("Currency must be PKR or USD.")
