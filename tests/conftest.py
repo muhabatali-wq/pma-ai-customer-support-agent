@@ -47,7 +47,7 @@ class _FakeModels:
     def __init__(self, owner):
         self.owner = owner
 
-    def generate_content(self, model, contents, config):
+    def generate_content(self, model, contents, config=None):
         self.owner.calls.append(
             {"model": model, "contents": contents, "config": config}
         )
