@@ -1,9 +1,12 @@
-
+import math
 import os
+import re
 from datetime import datetime
+from pathlib import Path
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_LEFT, TA_CENTER
+from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
@@ -13,9 +16,51 @@ from reportlab.platypus import (
     Spacer,
     Table,
     TableStyle,
-    KeepTogether
 )
-from xml.sax.saxutils import escape
+
+BASE_DIR = Path(__file__).resolve().parent
+
+# Absolute, so the folder does not depend on where Streamlit was started.
+DEFAULT_OUTPUT_DIR = BASE_DIR / "generated_proposals"
+
+# The section titles requested in ai_proposal.py become PDF headings.
+_SECTION_TITLES = {
+    "executive summary",
+    "understanding of customer requirements",
+    "proposed ai solution",
+    "project scope and deliverables",
+    "implementation approach",
+    "project timeline",
+    "investment and payment terms",
+    "assumptions and exclusions",
+    "next steps",
+}
+
+
+def _company_name():
+    return os.getenv("COMPANY_NAME", "P&MA AI Systems")
+
+
+def _contact_email():
+    return os.getenv("CONTACT_EMAIL", "muhabatali762@gmail.com")
+
+
+def _clean_line(line):
+    """Remove Markdown the model may have added. Returns '' for blank or
+    horizontal-rule lines."""
+    text = str(line).strip()
+    text = re.sub(r"^#{1,6}\s*", "", text)
+    text = text.replace("**", "").replace("__", "").strip()
+
+    if re.fullmatch(r"[-_*=\s]{3,}", text):
+        return ""
+
+    return re.sub(r"^[*-]\s+", "\u2022 ", text)
+
+
+def _is_section_heading(text):
+    title = re.sub(r"^\d+[.)]\s*", "", text).strip().rstrip(":").strip().lower()
+    return title in _SECTION_TITLES
 
 
 def create_proposal_pdf(
@@ -24,26 +69,32 @@ def create_proposal_pdf(
     price,
     currency,
     timeline,
-    output_dir="generated_proposals"
+    output_dir=None
 ):
     """
-    Create a professional P&MA AI Systems proposal PDF.
+    Create a professional proposal PDF and return its file path.
     """
 
-    currency = currency.upper()
+    currency = str(currency or "").upper()
 
     if currency not in ("PKR", "USD"):
         raise ValueError("Currency must be PKR or USD.")
 
     price = float(price)
 
-    if price <= 0:
-        raise ValueError("Proposal price must be greater than zero.")
+    if not math.isfinite(price) or price <= 0:
+        raise ValueError(
+            "Proposal price must be a finite number greater than zero."
+        )
 
-    if not str(proposal_text).strip():
+    if proposal_text is None or not str(proposal_text).strip():
         raise ValueError("Proposal content cannot be empty.")
 
-    os.makedirs(output_dir, exist_ok=True)
+    company = _company_name()
+    contact_email = _contact_email()
+
+    output_path = Path(output_dir) if output_dir else DEFAULT_OUTPUT_DIR
+    output_path.mkdir(parents=True, exist_ok=True)
 
     customer_name = str(
         customer.get("customer_name") or "Customer"
@@ -56,14 +107,14 @@ def create_proposal_pdf(
     safe_name = "".join(
         character for character in customer_name
         if character.isalnum() or character in (" ", "_", "-")
-    ).strip().replace(" ", "_")
+    ).strip().replace(" ", "_") or "Customer"
 
     filename = (
         f"PMA_Proposal_{safe_name}_"
         f"{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
     )
 
-    filepath = os.path.join(output_dir, filename)
+    filepath = str(output_path / filename)
 
     document = SimpleDocTemplate(
         filepath,
@@ -71,7 +122,9 @@ def create_proposal_pdf(
         rightMargin=0.65 * inch,
         leftMargin=0.65 * inch,
         topMargin=0.65 * inch,
-        bottomMargin=0.65 * inch
+        bottomMargin=0.65 * inch,
+        title=f"Project Proposal - {company}",
+        author=company
     )
 
     styles = getSampleStyleSheet()
@@ -106,7 +159,7 @@ def create_proposal_pdf(
 
     story = []
 
-    story.append(Paragraph("P&amp;MA AI SYSTEMS", styles["CompanyTitle"]))
+    story.append(Paragraph(escape(company.upper()), styles["CompanyTitle"]))
     story.append(Paragraph(
         "AI Automation | AI Agents | Business Solutions",
         styles["Normal"]
@@ -145,19 +198,18 @@ def create_proposal_pdf(
         styles["SectionHeading"]
     ))
 
-    for section in proposal_text.split("\n"):
-        section = section.strip()
+    for raw_line in str(proposal_text).split("\n"):
+        line = _clean_line(raw_line)
 
-        if not section:
+        if not line:
             story.append(Spacer(1, 4))
             continue
 
-        safe_section = escape(section)
+        style_name = (
+            "SectionHeading" if _is_section_heading(line) else "ProposalBody"
+        )
 
-        story.append(Paragraph(
-            safe_section,
-            styles["ProposalBody"]
-        ))
+        story.append(Paragraph(escape(line), styles[style_name]))
 
     story.append(Spacer(1, 12))
 
@@ -188,17 +240,17 @@ def create_proposal_pdf(
     story.append(Spacer(1, 24))
 
     story.append(Paragraph(
-        "Thank you for considering P&amp;MA AI Systems.",
+        f"Thank you for considering {escape(company)}.",
         styles["ProposalBody"]
     ))
 
     story.append(Paragraph(
-        "Contact: muhabatali762@gmail.com",
+        f"Contact: {escape(contact_email)}",
         styles["ProposalBody"]
     ))
 
     story.append(Paragraph(
-        "P&amp;MA AI Systems | Practical Business Results",
+        f"{escape(company)} | Practical Business Results",
         styles["Normal"]
     ))
 
