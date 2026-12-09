@@ -1,4 +1,6 @@
-﻿import streamlit as st
+﻿import logging
+
+import streamlit as st
 import pandas as pd
 
 from database import (
@@ -18,6 +20,8 @@ from notifications import send_customer_followup, send_proposal_email
 from sales_assistant import generate_sales_analysis
 from ai_proposal import generate_ai_proposal
 from proposal_generator import create_proposal_pdf
+
+logger = logging.getLogger(__name__)
 
 
 def query_to_dataframe(query, params=None):
@@ -42,11 +46,23 @@ st.subheader("Customer Support Admin Dashboard")
 st.caption("Manage customer leads, follow-ups and business inquiries")
 
 
-# Verify PostgreSQL database schema
-init_db()
+# Verify the PostgreSQL schema once per server process, not on every rerun.
+@st.cache_resource
+def _ensure_schema():
+    init_db()
+    init_conversation_verification_table()
+    return True
 
-# Initialize manual conversation verification storage
-init_conversation_verification_table()
+
+try:
+    _ensure_schema()
+except Exception:
+    logger.exception("Database schema check failed.")
+    st.error(
+        "The dashboard could not reach the database. "
+        "Check the DATABASE_URL setting and try again."
+    )
+    st.stop()
 
 # ==========================================
 # FETCH DATABASE RECORDS
@@ -94,8 +110,21 @@ all_message_sessions = set(
 manual_real_session_ids = set()
 manual_test_session_ids = set()
 
+# One query for all conversations instead of one database connection each.
+verification_rows = query_to_dataframe(
+    "SELECT session_id, status FROM conversation_verifications"
+)
+verification_by_session = dict(
+    zip(
+        verification_rows["session_id"].astype(str),
+        verification_rows["status"]
+    )
+)
+
 for session_id in all_message_sessions:
-    verification_status = get_conversation_verification(session_id)
+    verification_status = verification_by_session.get(
+        session_id, "unverified"
+    )
 
     if verification_status == "real":
         manual_real_session_ids.add(session_id)
@@ -326,7 +355,7 @@ if not real_leads.empty:
 
     revenue_col2.metric(
         "Total Revenue (USD)",
-        f"USD ${usd_revenue:,.2f}"
+        f"USD {usd_revenue:,.2f}"
     )
 
     revenue_col3.metric(
@@ -552,6 +581,13 @@ if not leads.empty:
 
             st.subheader("Review and Edit Proposal")
 
+            _proposal_customer = st.session_state["proposal_customer"]
+            st.caption(
+                "Proposal for: "
+                f"{_proposal_customer.get('customer_name') or 'Customer'} - "
+                f"{_proposal_customer.get('business_name') or 'Business'}"
+            )
+
             edited_proposal = st.text_area(
                 "You can edit the proposal before creating the PDF.",
                 height=400,
@@ -563,6 +599,17 @@ if not leads.empty:
                 f"{st.session_state['proposal_currency_saved']} "
                 f"{st.session_state['proposal_price_saved']:,.2f}"
             )
+
+            _approved_price = st.session_state["proposal_price_saved"]
+
+            if (
+                f"{_approved_price:,.2f}" not in edited_proposal
+                and f"{_approved_price:,.0f}" not in edited_proposal
+            ):
+                st.warning(
+                    "The approved price does not appear in the proposal text. "
+                    "Check that the text shows the same price as the PDF table."
+                )
 
             if st.button(
                 "Create Proposal PDF",
