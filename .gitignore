@@ -26,3 +26,5 @@ backups/
 
 *.backup_*
 node_modules/
+
+.streamlit/secrets.toml
