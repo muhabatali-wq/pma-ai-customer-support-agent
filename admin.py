@@ -1,4 +1,6 @@
 ﻿import logging
+import os
+import time
 
 import streamlit as st
 import pandas as pd
@@ -20,6 +22,13 @@ from notifications import send_customer_followup, send_proposal_email
 from sales_assistant import generate_sales_analysis
 from ai_proposal import generate_ai_proposal
 from proposal_generator import create_proposal_pdf
+from admin_auth import (
+    MIN_PASSWORD_LENGTH,
+    is_acceptable_password,
+    is_locked_out,
+    password_matches,
+    resolve_admin_password
+)
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +49,73 @@ st.set_page_config(
     page_icon="P",
     layout="wide"
 )
+
+def _secret_admin_password():
+    try:
+        return st.secrets.get("ADMIN_PASSWORD")
+    except Exception:
+        return None
+
+
+def require_admin_login():
+    # Runs before any database access, so nothing is read for a visitor
+    # who is not logged in.
+    expected = resolve_admin_password(
+        os.getenv("ADMIN_PASSWORD"),
+        _secret_admin_password()
+    )
+
+    if not expected:
+        st.title("P&MA AI Systems")
+        st.error(
+            "The admin dashboard is locked because ADMIN_PASSWORD is not "
+            "configured. Set it in .env or in the Streamlit Cloud Secrets."
+        )
+        st.stop()
+
+    if not is_acceptable_password(expected):
+        st.title("P&MA AI Systems")
+        st.error(
+            "ADMIN_PASSWORD is too short. Use at least "
+            f"{MIN_PASSWORD_LENGTH} characters."
+        )
+        st.stop()
+
+    if st.session_state.get("admin_authenticated"):
+        return
+
+    st.title("P&MA AI Systems")
+    st.subheader("Admin login")
+
+    failed_attempts = st.session_state.get("admin_failed_attempts", 0)
+
+    if is_locked_out(failed_attempts):
+        st.error("Too many incorrect attempts. Reload the page to try again.")
+        st.stop()
+
+    with st.form("admin_login_form"):
+        entered_password = st.text_input("Admin password", type="password")
+        login_submitted = st.form_submit_button("Log in")
+
+    if login_submitted:
+        if password_matches(entered_password, expected):
+            st.session_state["admin_authenticated"] = True
+            st.session_state["admin_failed_attempts"] = 0
+            st.rerun()
+
+        st.session_state["admin_failed_attempts"] = failed_attempts + 1
+        time.sleep(1)
+        st.error("Incorrect password.")
+
+    st.stop()
+
+
+require_admin_login()
+
+with st.sidebar:
+    if st.button("Log out"):
+        st.session_state.pop("admin_authenticated", None)
+        st.rerun()
 
 st.title(" P&MA AI Systems")
 st.subheader("Customer Support Admin Dashboard")
@@ -731,7 +807,7 @@ try:
                     "Price", "Currency", "Status", "Created At"
                 ]
             ],
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -1138,6 +1214,7 @@ if not leads.empty:
                 .str.contains(
                     search_query,
                     case=False,
+                    regex=False,
                     na=False
                 )
             )
