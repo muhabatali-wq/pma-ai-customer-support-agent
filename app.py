@@ -23,6 +23,7 @@ from lead_utils import (
     validate_user_message,
 )
 from notifications import send_notification
+from escalation import note_escalation, send_pending_escalation
 
 logger = logging.getLogger(__name__)
 
@@ -126,6 +127,7 @@ def handle_customer_message(prompt):
     session_id = st.session_state.session_id
     conversation_history = st.session_state.messages.copy()
     category = classify_message(prompt)
+    note_escalation(st.session_state, prompt)
 
     try:
         save_message(session_id, "user", prompt, category)
@@ -187,6 +189,18 @@ def handle_customer_message(prompt):
     except Exception:
         logger.exception("Lead extraction or saving failed.")
 
+    # A customer who asked for a human, a refund or complained is passed to
+    # the owner once contact details are known (once per chat session).
+    if st.session_state.get("escalation_pending"):
+        try:
+            send_pending_escalation(
+                st.session_state,
+                get_lead_for_notification(session_id),
+                send_notification
+            )
+        except Exception:
+            logger.exception("Escalation check failed.")
+
 
 # Sidebar
 with st.sidebar:
@@ -208,6 +222,10 @@ with st.sidebar:
     if st.button("Clear Chat", width="stretch"):
         st.session_state.session_id = str(uuid.uuid4())
         st.session_state.messages = []
+        for key in (
+            "escalation_pending", "escalation_sent", "escalation_message"
+        ):
+            st.session_state.pop(key, None)
         st.rerun()
 
 
