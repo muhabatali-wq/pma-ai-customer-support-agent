@@ -3,7 +3,7 @@ import math
 import os
 import uuid
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import psycopg
 import streamlit as st
@@ -14,6 +14,16 @@ from lead_scoring import calculate_lead_score
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
+
+
+def _now():
+    """Current time as naive UTC.
+
+    All stored timestamps are naive UTC (what Streamlit Cloud already
+    produced), so the cloud app and a local worker in another timezone
+    compare reminder times on the same clock.
+    """
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def get_connection():
@@ -160,7 +170,7 @@ def set_conversation_verification(session_id, status):
             """, (
                 session_id,
                 status,
-                datetime.now().isoformat(timespec="seconds")
+                _now().isoformat(timespec="seconds")
             ))
 
 
@@ -176,7 +186,7 @@ def save_message(session_id, role, message, category=None):
                 role,
                 message,
                 category,
-                datetime.now().isoformat(timespec="seconds")
+                _now().isoformat(timespec="seconds")
             ))
 
 
@@ -250,7 +260,7 @@ def save_lead(
                 }
 
             score_result = calculate_lead_score(lead_data)
-            created_at = datetime.now().isoformat(timespec="seconds")
+            created_at = _now().isoformat(timespec="seconds")
 
             if existing_lead:
                 cursor.execute("""
@@ -412,7 +422,7 @@ def save_followup(lead_id, customer_email, subject, message):
                 customer_email,
                 subject,
                 message,
-                datetime.now().isoformat(timespec="seconds")
+                _now().isoformat(timespec="seconds")
             ))
 
 
@@ -433,7 +443,7 @@ def schedule_reminder(lead_id, days=2):
         raise ValueError("Reminder days must be between 1 and 30.")
 
     due_date = (
-        datetime.now() + timedelta(days=normalized_days)
+        _now() + timedelta(days=normalized_days)
     ).isoformat(timespec="seconds")
 
     with get_connection() as connection:
@@ -457,9 +467,9 @@ def schedule_reminder(lead_id, days=2):
 
 def get_due_reminders():
     """Atomically claim due reminders for eligible real customers."""
-    current_time = datetime.now().isoformat(timespec="seconds")
+    current_time = _now().isoformat(timespec="seconds")
     claim_expiry = (
-        datetime.now() - timedelta(minutes=15)
+        _now() - timedelta(minutes=15)
     ).isoformat(timespec="seconds")
 
     with get_connection() as connection:
@@ -543,7 +553,7 @@ def update_lead_revenue(lead_id, amount, currency):
     if amount <= 0:
         raise ValueError("Revenue amount must be greater than zero.")
 
-    converted_at = datetime.now().isoformat(timespec="seconds")
+    converted_at = _now().isoformat(timespec="seconds")
 
     with get_connection() as connection:
         with connection.cursor() as cursor:
@@ -612,7 +622,7 @@ def save_proposal(
     init_proposals_table()
 
     proposal_code = "PMA-" + uuid.uuid4().hex[:8].upper()
-    created_at = datetime.now().isoformat(timespec="seconds")
+    created_at = _now().isoformat(timespec="seconds")
 
     with get_connection() as connection:
         with connection.cursor() as cursor:
@@ -690,7 +700,7 @@ def update_proposal_status(proposal_id, status):
                     WHERE id = %s
                 """, (
                     status,
-                    datetime.now().isoformat(timespec="seconds"),
+                    _now().isoformat(timespec="seconds"),
                     proposal_id
                 ))
             else:
