@@ -539,6 +539,27 @@ def release_reminder_claim(lead_id):
             """, (lead_id,))
 
 
+LEAD_STATUSES = ("New", "Contacted", "In Progress", "Converted", "Lost")
+
+
+def update_lead_status(lead_id, status):
+    """Change a lead status. Only known statuses are accepted."""
+    if status not in LEAD_STATUSES:
+        raise ValueError("Invalid lead status.")
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                UPDATE leads
+                SET lead_status = %s
+                WHERE id = %s
+                RETURNING id
+            """, (status, lead_id))
+
+            if cursor.fetchone() is None:
+                raise ValueError("Lead not found.")
+
+
 def update_lead_revenue(lead_id, amount, currency):
     currency = str(currency).upper()
 

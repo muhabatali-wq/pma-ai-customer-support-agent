@@ -32,3 +32,27 @@ def test_update_status_rejects_unknown_values(db, status):
     with pytest.raises(ValueError):
         database.update_proposal_status(1, status)
     assert db["log"] == []
+
+
+# ---- lead status -----------------------------------------------------------
+
+@pytest.mark.parametrize("status", ["converted", "Won", "", None])
+def test_update_lead_status_rejects_unknown_values(db, status):
+    with pytest.raises(ValueError):
+        database.update_lead_status(1, status)
+    assert db["log"] == []
+
+
+def test_update_lead_status_unknown_lead(db):
+    db["row"] = None
+    with pytest.raises(ValueError):
+        database.update_lead_status(99, "Contacted")
+
+
+@pytest.mark.parametrize("status", database.LEAD_STATUSES)
+def test_update_lead_status_is_parameterized(db, status):
+    db["row"] = (1,)
+    database.update_lead_status(1, status)
+    sql, params = db["log"][0]
+    assert "%s" in sql and status not in sql
+    assert params == (status, 1)

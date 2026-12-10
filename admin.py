@@ -11,6 +11,7 @@ from database import (
     save_followup,
     schedule_reminder,
     update_lead_revenue,
+    update_lead_status,
     save_proposal,
     get_all_proposals,
     update_proposal_status,
@@ -992,28 +993,38 @@ if not real_leads.empty:
                     st.error("Please enter a follow-up message.")
 
                 else:
+                    email_sent = False
+
                     try:
                         send_customer_followup(
                             customer_email,
                             followup_subject.strip(),
                             followup_message.strip()
                         )
-
-                        save_followup(
-                            followup_lead_id,
-                            customer_email,
-                            followup_subject.strip(),
-                            followup_message.strip()
-                        )
-
-                        st.success(
-                            f"Follow-up email sent successfully to {customer_email}"
-                        )
-
+                        email_sent = True
                     except Exception as error:
                         st.error(
-                            f"Email operation failed: {error}"
+                            f"Email could not be sent: {error}"
                         )
+
+                    if email_sent:
+                        try:
+                            save_followup(
+                                followup_lead_id,
+                                customer_email,
+                                followup_subject.strip(),
+                                followup_message.strip()
+                            )
+                            st.success(
+                                f"Follow-up email sent successfully to {customer_email}"
+                            )
+                        except Exception as error:
+                            logger.exception("Follow-up history save failed.")
+                            st.warning(
+                                f"The email WAS sent to {customer_email}, but it "
+                                f"could not be saved to the history: {error}. "
+                                "Do not send it again."
+                            )
 
     else:
         st.info(
@@ -1121,16 +1132,19 @@ if not real_leads.empty:
 
             if schedule_button:
 
-                schedule_reminder(
-                    reminder_lead_id,
-                    days=int(reminder_days)
-                )
-
-                st.success(
-                    f"Reminder scheduled for Customer #{reminder_lead_id}"
-                )
-
-                st.rerun()
+                try:
+                    schedule_reminder(
+                        reminder_lead_id,
+                        days=int(reminder_days)
+                    )
+                except Exception as error:
+                    logger.exception("Reminder scheduling failed.")
+                    st.error(f"Reminder could not be scheduled: {error}")
+                else:
+                    st.success(
+                        f"Reminder scheduled for Customer #{reminder_lead_id}"
+                    )
+                    st.rerun()
 
     else:
         st.info("No eligible customers available for reminders.")
@@ -1259,6 +1273,15 @@ if not leads.empty:
 
     display_leads = filtered_leads[display_columns].copy()
 
+    if "is_test" in filtered_leads.columns:
+        display_leads.insert(
+            1,
+            "record_type",
+            pd.to_numeric(
+                filtered_leads["is_test"], errors="coerce"
+            ).fillna(0).map({1: "Test", 0: "Real"}).fillna("Real")
+        )
+
     display_leads["email_notified"] = (
         display_leads["email_notified"]
         .fillna(0)
@@ -1349,26 +1372,16 @@ if not leads.empty:
 
         if update_button:
 
-            connection = get_connection()
-            cursor = connection.cursor()
-
-            cursor.execute(
-                """
-                UPDATE leads
-                SET lead_status = %s
-                WHERE id = %s
-                """,
-                (new_status, selected_lead_id)
-            )
-
-            connection.commit()
-            connection.close()
-
-            st.success(
-                f"Lead #{selected_lead_id} status updated to {new_status}!"
-            )
-
-            st.rerun()
+            try:
+                update_lead_status(selected_lead_id, new_status)
+            except Exception as error:
+                logger.exception("Lead status update failed.")
+                st.error(f"Lead status update failed: {error}")
+            else:
+                st.success(
+                    f"Lead #{selected_lead_id} status updated to {new_status}!"
+                )
+                st.rerun()
 
     # RECORD CUSTOMER REVENUE
 
