@@ -22,6 +22,7 @@ from notifications import send_customer_followup, send_proposal_email
 from sales_assistant import generate_sales_analysis
 from ai_proposal import generate_ai_proposal
 from proposal_generator import create_proposal_pdf
+from theme import apply_theme
 from admin_auth import (
     MIN_PASSWORD_LENGTH,
     is_acceptable_password,
@@ -111,6 +112,7 @@ def require_admin_login():
 
 
 require_admin_login()
+apply_theme()
 
 with st.sidebar:
     if st.button("Log out"):
