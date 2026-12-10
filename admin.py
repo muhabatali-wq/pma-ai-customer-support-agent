@@ -1293,14 +1293,14 @@ if not leads.empty:
 
         return f"#{lead_id} - {name} ({business})"
 
-    selected_lead_id = st.selectbox(
+        selected_lead_id = st.selectbox(
         "Select Customer for Status Update",
-        leads["id"].tolist(),
+        real_leads["id"].tolist(),
         format_func=format_lead
     )
 
-    selected_lead = leads[
-        leads["id"] == selected_lead_id
+    selected_lead = real_leads[
+        real_leads["id"] == selected_lead_id
     ].iloc[0]
 
     current_status = selected_lead["lead_status"]
