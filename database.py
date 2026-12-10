@@ -670,8 +670,12 @@ def get_all_proposals():
 
     with get_connection() as connection:
         with connection.cursor() as cursor:
+            # Explicit columns: the dashboard reads rows by position.
             cursor.execute("""
-                SELECT *
+                SELECT id, proposal_code, lead_id, customer_name,
+                       business_name, customer_email, proposal_text,
+                       price, currency, timeline, pdf_path, status,
+                       created_at, sent_at
                 FROM proposals
                 ORDER BY id DESC
             """)

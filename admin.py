@@ -832,7 +832,9 @@ try:
                 st.write(f"**Timeline:** {proposal[9] or 'N/A'}")
                 st.write(f"**PDF:** {proposal[10] or 'Not available'}")
 
-                if current_status != "Sent":
+                # Only drafts can be emailed. Sent, Accepted or Rejected
+                # proposals must not be sent again by accident.
+                if current_status == "Draft":
                     if st.button(
                         "Send Proposal via Gmail",
                         key=f"send_proposal_email_{proposal_id}"
@@ -843,9 +845,21 @@ try:
                                     "Customer email address is missing."
                                 )
 
-                            if not proposal[10]:
-                                raise ValueError(
-                                    "Proposal PDF path is missing."
+                            pdf_to_send = proposal[10]
+
+                            # The saved PDF lives on the server disk, which
+                            # can be wiped on Streamlit Cloud restarts.
+                            # Rebuild it from the saved proposal text.
+                            if not pdf_to_send or not os.path.isfile(pdf_to_send):
+                                pdf_to_send = create_proposal_pdf(
+                                    customer={
+                                        "customer_name": proposal[3],
+                                        "business_name": proposal[4]
+                                    },
+                                    proposal_text=proposal[6],
+                                    price=proposal[7],
+                                    currency=proposal[8],
+                                    timeline=proposal[9] or "To be agreed"
                                 )
 
                             send_proposal_email(
@@ -854,7 +868,7 @@ try:
                                 proposal_code=proposal_code,
                                 price=proposal[7],
                                 currency=proposal[8],
-                                pdf_path=proposal[10]
+                                pdf_path=pdf_to_send
                             )
 
                             update_proposal_status(proposal_id, "Sent")
