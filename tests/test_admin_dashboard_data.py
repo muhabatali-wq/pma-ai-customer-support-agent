@@ -93,6 +93,8 @@ def test_dashboard_sections_run_with_data(monkeypatch):
     monkeypatch.setenv("ADMIN_PASSWORD", "test-only-password-123456")
     monkeypatch.setattr(database, "get_connection", lambda: FakeConnection())
     monkeypatch.setattr(database, "init_db", lambda: None)
+    monkeypatch.setattr(database, "get_all_proposals", lambda: [])
+    monkeypatch.setattr(database, "init_proposals_table", lambda: None)
     monkeypatch.setattr(database, "init_conversation_verification_table", lambda: None)
 
     at = AppTest.from_file(ADMIN_FILE, default_timeout=60)
