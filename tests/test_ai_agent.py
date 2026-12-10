@@ -59,6 +59,13 @@ def test_system_prompt_has_escalation_rules():
     assert "refunds, complaints" in prompt
 
 
+def test_system_prompt_hides_internal_labels_from_customers():
+    prompt = ai_agent.CUSTOMER_SYSTEM_INSTRUCTION
+    assert "Never use internal labels or system terms" in prompt
+    for term in ("INQUIRY", "ORDER", "lead score"):
+        assert term in prompt.split("Never use internal labels")[1]
+
+
 def test_extraction_uses_real_newlines():
     _client().next_result = json.dumps({"customer_name": "Ali"})
     ai_agent.extract_customer_lead([

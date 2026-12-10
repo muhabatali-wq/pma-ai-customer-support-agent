@@ -120,9 +120,23 @@ with st.sidebar:
         st.session_state.pop("admin_authenticated", None)
         st.rerun()
 
-st.title(" P&MA AI Systems")
+st.title("P&MA AI Systems")
 st.subheader("Customer Support Admin Dashboard")
 st.caption("Manage customer leads, follow-ups and business inquiries")
+
+# Quick links to the main sections of this long page.
+st.markdown(
+    " &nbsp;|&nbsp; ".join([
+        "[Analytics](#analytics)",
+        "[Sales Assistant](#sales-assistant)",
+        "[Proposals](#proposals)",
+        "[Follow-ups](#followups)",
+        "[Reminders](#reminders)",
+        "[Leads](#leads)",
+        "[Conversations](#conversations)",
+    ]),
+    unsafe_allow_html=True
+)
 
 
 # Verify the PostgreSQL schema once per server process, not on every rerun.
@@ -281,7 +295,7 @@ if unclassified_messages > 0:
 # ==========================================
 
 st.divider()
-st.header(" Business Analytics")
+st.header("Business Analytics", anchor="analytics")
 
 if not real_leads.empty:
 
@@ -390,7 +404,7 @@ else:
 if not real_leads.empty:
 
     st.divider()
-    st.subheader(" Revenue & Sales Analytics")
+    st.subheader("Revenue & Sales Analytics")
 
     revenue_data = real_leads.copy()
 
@@ -497,7 +511,7 @@ if not real_leads.empty:
 # ==========================================
 
 st.divider()
-st.header(" AI Sales Assistant")
+st.header("AI Sales Assistant", anchor="sales-assistant")
 st.caption(
     "Use Gemini AI to analyze customer leads and generate "
     "practical sales recommendations."
@@ -527,7 +541,7 @@ if st.button(" Generate AI Sales Report", type="primary"):
                 )
 
 if st.session_state.get("sales_report"):
-    st.subheader(" AI-Generated Sales Report")
+    st.subheader("AI-Generated Sales Report")
     st.markdown(st.session_state["sales_report"])
 
 
@@ -539,7 +553,7 @@ if st.session_state.get("sales_report"):
 # ==========================================
 
 st.divider()
-st.header("AI Proposal Generator")
+st.header("AI Proposal Generator", anchor="proposals")
 st.caption(
     "Generate professional customer proposals using Gemini AI "
     "and download them as PDF."
@@ -924,7 +938,7 @@ except Exception as error:
 # ==========================================
 
 st.divider()
-st.header(" Send Customer Follow-up Email")
+st.header("Send Customer Follow-up Email", anchor="followups")
 
 if not real_leads.empty:
 
@@ -1040,7 +1054,7 @@ else:
 # ==========================================
 
 st.divider()
-st.header(" Follow-up Email History")
+st.header("Follow-up Email History")
 
 followups = query_to_dataframe(
     """
@@ -1087,7 +1101,7 @@ else:
 # ==========================================
 
 st.divider()
-st.header(" Customer Reminder Management")
+st.header("Customer Reminder Management", anchor="reminders")
 
 if not real_leads.empty:
 
@@ -1192,7 +1206,7 @@ else:
 # ==========================================
 
 st.divider()
-st.header(" Customer Leads")
+st.header("Customer Leads", anchor="leads")
 
 if not leads.empty:
 
@@ -1312,7 +1326,7 @@ if not leads.empty:
     # LEAD STATUS MANAGEMENT
 
     st.divider()
-    st.subheader(" Update Lead Status")
+    st.subheader("Update Lead Status")
 
     def format_lead(lead_id):
         row = leads[
@@ -1386,7 +1400,7 @@ if not leads.empty:
     # RECORD CUSTOMER REVENUE
 
     st.divider()
-    st.subheader(" Record Customer Revenue")
+    st.subheader("Record Customer Revenue")
 
     with st.form("record_customer_revenue_form"):
 
@@ -1544,7 +1558,7 @@ else:
 # ==========================================
 
 st.divider()
-st.header(" Customer Conversations")
+st.header("Customer Conversations", anchor="conversations")
 
 if not messages.empty:
 
@@ -1552,9 +1566,25 @@ if not messages.empty:
         "session_id"
     ].unique().tolist()
 
+    _name_by_session = {}
+    for _, _lead_row in leads.iterrows():
+        _lead_name = _lead_row.get("customer_name")
+        if pd.notna(_lead_name) and str(_lead_name).strip():
+            _name_by_session[str(_lead_row["session_id"])] = str(_lead_name)
+
+    _count_by_session = messages.groupby("session_id").size().to_dict()
+
+    def format_conversation(session_id):
+        sid = str(session_id)
+        name = _name_by_session.get(sid, "Website visitor")
+        count = _count_by_session.get(session_id, 0)
+        test_tag = " (test)" if sid in all_test_session_ids else ""
+        return f"{name}{test_tag} - {sid[:8]} - {count} messages"
+
     selected_session = st.selectbox(
         "Select Customer Session",
-        sessions
+        sessions,
+        format_func=format_conversation
     )
 
     customer_messages = messages[
