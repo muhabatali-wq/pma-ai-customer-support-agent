@@ -1,221 +1,143 @@
 ﻿# P&MA AI Customer Support Agent
 
-An AI-powered customer support, lead management, and sales assistance system developed by **P&MA AI Systems** using Python, Streamlit, Google Gemini AI, and SQLite.
+An AI-powered customer support, lead management and sales assistance system by **P&MA AI Systems**, built with Python, Streamlit, Google Gemini and PostgreSQL (Neon).
 
 ## Overview
 
-P&MA AI Customer Support Agent helps businesses automate customer communication, classify customer inquiries, capture potential leads, manage follow-ups, and organize sales activities through an administrative dashboard.
+The system chats with potential customers, classifies each request as an inquiry or an order, extracts lead details, scores and prioritises leads, and gives the team an admin dashboard for follow-ups, reminders, proposals and revenue tracking.
 
 ## Features
 
-### AI Customer Support
-- Google Gemini-powered customer responses
-- ORDER and INQUIRY classification
-- Customer information extraction
-- Conversation history management
+**Customer support**
+- Gemini-powered chatbot with conversation memory
+- ORDER / INQUIRY classification
+- Automatic lead extraction (name, business, email, phone, requirement)
+- Escalation handling (the bot never invents prices, order status or payment confirmation)
 
-### Lead Management
-- Automatic lead extraction
-- Customer search and status management
-- Lead priority and scoring
-- Customer contact information management
-- CSV export
+**Lead management (admin dashboard)**
+- Lead search, filtering and status management
+- Automatic lead scoring and priority (High / Medium / Low)
+- Real vs test customer separation, manual conversation verification
+- Revenue tracking in PKR and USD (test records excluded)
+- CSV export, password-protected admin access with lockout
 
-### Customer Analytics
-- Real and test customer separation
-- Manual conversation verification
-- Real and test conversation analytics
-- Unverified conversation tracking
-- Test records excluded from business revenue analytics
+**Sales tools**
+- AI sales assistant (analysis of real leads only)
+- AI proposal generator, PDF proposals (ReportLab), proposal history and status
 
-### AI Sales Assistant
-- Business performance analysis
-- Lead and order statistics
-- Lead priority analysis
-- Revenue analysis with separate PKR and USD totals
-- AI-generated sales recommendations
+**Email**
+- New lead notifications to the owner
+- Customer follow-up emails with history
+- Scheduled reminders (see "Reminder automation safety")
 
-### AI Proposal Generator
-- AI-assisted business proposals
-- Editable proposal content
-- PKR and USD pricing support
-- Project timeline and pricing validation
-- PDF proposal generation
-- Saved proposal history
-
-### Email Automation
-- New order email notifications
-- Customer follow-up emails
-- Follow-up history
-- Scheduled customer reminders
-
-## Technology Stack
+## Technology stack
 
 | Technology | Purpose |
 |---|---|
-| Python 3.11 | Application development |
-| Streamlit | Customer interface and admin dashboard |
-| Google Gemini API | AI responses and analysis |
-| SQLite | Customer and conversation database |
-| Pandas | Data processing and analytics |
-| Python-dotenv | Environment configuration |
-| ReportLab | PDF proposal generation |
-| Gmail SMTP | Email notifications |
+| Python 3.11+ | Application code |
+| Streamlit | Customer app and admin dashboard |
+| Google Gemini API (`google-genai`) | Chat, lead extraction, proposals |
+| PostgreSQL (Neon) via `psycopg` | Main database |
+| Pandas | Dashboard data processing |
+| ReportLab | PDF proposals |
+| Gmail SMTP | Notification and follow-up emails |
+| pytest | Automated tests |
 
-## Project Structure
+## Project structure
 
 ```text
-AI-Customer-Support-Agent/
-│
-├── app.py
-├── admin.py
-├── ai_agent.py
-├── ai_proposal.py
-├── sales_assistant.py
-├── lead_scoring.py
-├── proposal_generator.py
-├── database.py
-├── notifications.py
-├── reminder_worker.py
-├── update_lead_scores.py
-├── verify_scoring.py
-├── cleanup_test_lead.py
-├── requirements.txt
-├── .gitignore
-├── README.md
-│
-├── data/
-│   └── customer_support.db
-│
-└── generated_proposals/
+app.py                   Customer chat application
+admin.py                 Admin dashboard
+admin_auth.py            Admin password checks
+ai_agent.py              Gemini chat and lead extraction
+ai_proposal.py           AI proposal text generation
+proposal_generator.py    PDF proposal creation
+sales_assistant.py       AI sales analysis
+escalation.py            Escalation / safe-reply rules
+lead_scoring.py          Lead score and priority
+lead_utils.py            Lead helper functions
+database.py              All PostgreSQL access
+notifications.py         Email sending
+reminder_worker.py       Reminder sender (disabled by default)
+migrate_sqlite_to_neon.py  One-time SQLite -> Neon migration helper
+tests/                   Automated tests (no network, no real DB, no real email)
 ```
 
-Note: The database, environment files, and generated customer proposals are local application data and should not be uploaded to a public repository.
+## Environment variables
+
+Set these in a local `.env` file (never commit it) or in Streamlit Cloud Secrets. Only names are listed here; never put real values in the README or Git.
+
+| Name | Required | Purpose |
+|---|---|---|
+| `GEMINI_API_KEY` | Yes | Gemini access |
+| `DATABASE_URL` | Yes | PostgreSQL (Neon) connection string |
+| `ADMIN_PASSWORD` | Yes (admin) | Admin login, at least 12 characters |
+| `GMAIL_SENDER` | For email | Sending Gmail address |
+| `GMAIL_APP_PASSWORD` | For email | Gmail app password |
+| `NOTIFICATION_EMAIL` | For email | Where new-lead alerts go |
+| `REMINDERS_ENABLED` | No | Must be `1` for the reminder worker to send anything |
+| `GEMINI_MODEL` | No | Override the default model |
+| `COMPANY_NAME`, `CONTACT_EMAIL`, `SENDER_NAME` | No | Branding in emails and proposals |
+| `SHOW_INTERNAL_UI` | No | `1` shows internal details in the customer app |
 
 ## Installation
-
-### 1. Clone the repository
 
 ```bash
 git clone https://github.com/muhabatali-wq/pma-ai-customer-support-agent.git
 cd pma-ai-customer-support-agent
-```
-
-### 2. Create a virtual environment
-
-```bash
 python -m venv .venv
 ```
 
-Activate on Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-### 3. Install dependencies
+Activate: Windows PowerShell `.venv\Scripts\Activate.ps1`, Linux/macOS `source .venv/bin/activate`.
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### 4. Configure environment variables
+## Database setup
 
-Create a `.env` file in the project root:
+The app expects these PostgreSQL tables to already exist: `messages`, `leads`, `followups`, `proposals`, `conversation_verifications`. On start, `init_db()` only **verifies** that the tables and columns exist and raises a clear error if something is missing. It never creates, alters or deletes anything.
 
-```env
-GEMINI_API_KEY=your_gemini_api_key
-GMAIL_SENDER=your_email@gmail.com
-GMAIL_APP_PASSWORD=your_gmail_app_password
-NOTIFICATION_EMAIL=your_notification_email@gmail.com
-```
+To move old SQLite data into Neon, use `migrate_sqlite_to_neon.py` and read its header first. Always back up before migrating.
 
-Use your own valid credentials. Never publish your API key, Gmail app password, or private customer information.
-
-### 5. Start the customer application
+## Run locally
 
 ```bash
-streamlit run app.py
+streamlit run app.py      # customer chat
+streamlit run admin.py    # admin dashboard
 ```
 
-### 6. Start the admin dashboard
+## Deployment (Streamlit Cloud)
 
-Open another PowerShell terminal in the project directory, activate the virtual environment, and run:
+1. Deploy from the branch that contains the PostgreSQL version of the code.
+2. Add `GEMINI_API_KEY`, `DATABASE_URL`, `ADMIN_PASSWORD` (and the Gmail values if you want email) in the app's Secrets.
+3. Make sure Neon allows the connection and the tables exist.
+
+Reminders do not run on Streamlit Cloud. They need a separate scheduled job.
+
+## Safe testing
+
+Tests never contact Gemini, PostgreSQL or SMTP: `tests/conftest.py` replaces them with stubs, ignores `.env`, and fails loudly if a real database connection is attempted.
 
 ```bash
-streamlit run admin.py
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
 ```
 
-## Customer and Sales Workflow
+Do not run tests with a real `DATABASE_URL` or Gmail credentials exported in your shell.
 
-1. A customer sends a message through the application.
-2. Gemini generates a customer support response.
-3. The system identifies ORDER or INQUIRY intent.
-4. Customer information can be extracted and saved as a lead.
-5. Lead scoring evaluates available customer information.
-6. The admin dashboard displays leads and conversations.
-7. Authorized staff can review and verify conversations.
-8. The sales assistant analyzes eligible real customer records.
-9. A proposal can be generated and exported as a PDF.
-10. Follow-up emails and reminders support customer management.
+## Reminder automation safety
 
-## Lead Scoring
+- `reminder_worker.py` does nothing unless `REMINDERS_ENABLED=1`.
+- Keep the Windows Task Scheduler task (`PMA-AI-Customer-Reminders`) **disabled** until you have reviewed the due-reminder list and are ready.
+- Never run `reminder_worker.py` for testing against the production database: it emails real customers.
+- Reminders are only sent to real (non-test) leads with a valid email whose status is not Converted or Lost.
+- Due reminders are claimed atomically (`FOR UPDATE SKIP LOCKED`); a claim expires after 15 minutes. If the email is sent but the database update fails, a duplicate reminder is possible after the claim expires.
+- Scheduling accepts 1 to 30 days.
 
-The lead scoring module evaluates available information such as:
+## Security notes
 
-- Customer intent
-- Email and phone availability
-- Business name
-- Requirement details
-- Relevant service keywords
-
-The system assigns a numerical score and priority category. Scores are automated indicators, not guarantees that a lead will become a customer.
-
-## Real and Test Data Separation
-
-The dashboard supports separate real and test customer analytics.
-
-- Test leads are excluded from business performance and revenue calculations.
-- Conversations can be manually classified as real or test.
-- Unverified conversations remain identifiable for review.
-- Test records remain available for development and testing.
-
-Always verify customer records before treating them as actual business opportunities or revenue.
-
-## Email Reminders
-
-The application supports scheduled reminders through Windows Task Scheduler in the local Windows setup.
-
-For a new installation, configure the scheduled task separately. The computer must be running and available when the task is scheduled.
-
-Cloud deployment requires a separate scheduled-job configuration.
-
-## Security
-
-- API credentials are stored in environment variables.
-- `.env` files are excluded from Git.
-- Local SQLite databases are excluded from Git.
-- Generated proposal PDFs are excluded from Git.
-- Backup files are excluded from Git.
-- Customer information should never be published without authorization.
-
-## Limitations and Responsible Use
-
-- Gemini responses depend on API availability and model output.
-- Internet access is required for cloud AI and email services.
-- Email delivery depends on valid SMTP configuration.
-- Lead scores and AI recommendations require human review.
-- Proposal content and commercial terms should be reviewed and approved before sending.
-- Local scheduled reminders require the computer to be available.
-
-## Developer
-
-**P&MA AI Systems**
-
-AI Automation | AI Agents | AI Software Solutions
-
-GitHub: https://github.com/muhabatali-wq
-
----
-
-Built with Python, Streamlit, Google Gemini AI, and SQLite.
+- Secrets live only in `.env` or Streamlit Secrets; `.env*` is git-ignored.
+- All SQL uses parameters; column names are never built from user input.
+- Admin access is password protected with lockout after repeated failures.
+- Do not publish customer data, generated proposals or database files.
