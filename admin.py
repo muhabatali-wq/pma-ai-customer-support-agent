@@ -1,4 +1,4 @@
-﻿import logging
+import logging
 import os
 import time
 
@@ -912,8 +912,8 @@ st.header(" Send Customer Follow-up Email")
 if not real_leads.empty:
 
     eligible_leads = real_leads[
-        leads["email"].notna() &
-        (leads["email"].astype(str).str.strip() != "")
+        real_leads["email"].notna() &
+        (real_leads["email"].astype(str).str.strip() != "")
     ]
 
     if not eligible_leads.empty:
@@ -1293,7 +1293,7 @@ if not leads.empty:
 
         return f"#{lead_id} - {name} ({business})"
 
-        selected_lead_id = st.selectbox(
+    selected_lead_id = st.selectbox(
         "Select Customer for Status Update",
         real_leads["id"].tolist(),
         format_func=format_lead
