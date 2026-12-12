@@ -27,3 +27,5 @@ backups/
 *.backup_*
 
 
+
+.claude/
