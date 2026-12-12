@@ -572,6 +572,12 @@ if not leads.empty:
             ).fillna(0) == 0
         ]
 
+    # Leads without a name are left out of the proposal list
+    proposal_leads = proposal_leads[
+        ~proposal_leads["customer_name"].fillna("").astype(str).str.strip()
+        .str.lower().isin(["", "nan", "none"])
+    ]
+
     if not proposal_leads.empty:
 
         def format_proposal_lead(lead_id):
@@ -579,8 +585,10 @@ if not leads.empty:
                 proposal_leads["id"] == lead_id
             ].iloc[0]
 
-            customer = row.get("customer_name") or "Customer"
-            business = row.get("business_name") or "Business"
+            customer = row["customer_name"]
+            business = row.get("business_name")
+            if pd.isna(business) or str(business).strip().lower() in ("", "nan", "none"):
+                business = "No Business Name"
 
             return f"{customer} - {business} (ID: {lead_id})"
 
@@ -1402,11 +1410,16 @@ if not leads.empty:
     st.divider()
     st.subheader("Record Customer Revenue")
 
-    with st.form("record_customer_revenue_form"):
+    if "revenue_message" in st.session_state:
+        st.success(st.session_state.pop("revenue_message"))
+
+    with st.form("record_customer_revenue_form", clear_on_submit=True):
 
         revenue_lead_id = st.selectbox(
             "Select Customer for Revenue",
             real_leads["id"].tolist(),
+            index=None,
+            placeholder="Choose a customer",
             format_func=format_lead,
             key="revenue_customer_select"
         )
@@ -1414,8 +1427,9 @@ if not leads.empty:
         revenue_amount = st.number_input(
             "Deal Amount",
             min_value=0.01,
-            value=1.0,
+            value=None,
             step=1.0,
+            placeholder="Enter amount",
             key="revenue_amount_input"
         )
 
@@ -1425,28 +1439,37 @@ if not leads.empty:
             key="revenue_currency_select"
         )
 
+        revenue_confirmed = st.checkbox(
+            "I confirm this deal is correct",
+            key="revenue_confirm"
+        )
+
         save_revenue_button = st.form_submit_button(
             " Save Customer Revenue"
         )
 
         if save_revenue_button:
 
-            try:
-                update_lead_revenue(
-                    revenue_lead_id,
-                    revenue_amount,
-                    revenue_currency
-                )
+            if revenue_lead_id is None or revenue_amount is None:
+                st.error("Please select a customer and enter an amount.")
+            elif not revenue_confirmed:
+                st.error("Please tick the confirmation box.")
+            else:
+                try:
+                    update_lead_revenue(
+                        revenue_lead_id,
+                        revenue_amount,
+                        revenue_currency
+                    )
 
-                st.success(
-                    f"Revenue saved successfully: "
-                    f"{revenue_currency} {revenue_amount:,.2f}"
-                )
+                    st.session_state.revenue_message = (
+                        f"Revenue saved successfully: "
+                        f"{revenue_currency} {revenue_amount:,.2f}"
+                    )
+                    st.rerun()
 
-                st.rerun()
-
-            except Exception as error:
-                st.error(f"Revenue update failed: {error}")
+                except Exception as error:
+                    st.error(f"Revenue update failed: {error}")
 
 else:
     st.info("No customer leads available yet.")
