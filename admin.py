@@ -24,6 +24,7 @@ from sales_assistant import generate_sales_analysis
 from ai_proposal import generate_ai_proposal
 from proposal_generator import create_proposal_pdf
 from theme import apply_theme
+from lead_utils import display_text
 from admin_auth import (
     MIN_PASSWORD_LENGTH,
     is_acceptable_password,
@@ -965,14 +966,9 @@ if not real_leads.empty:
             name = row["customer_name"]
             email = row["email"]
 
-            name = name if pd.notna(name) else "Unknown"
+            name = display_text(name, "Name not provided")
 
-            business = row["business_name"]
-            business = (
-                business
-                if pd.notna(business) and str(business).strip()
-                else "No Business"
-            )
+            business = display_text(row["business_name"], "No Business")
 
             return f"#{lead_id} - {name} ({business}) - {email}"
 
@@ -1233,7 +1229,20 @@ if not leads.empty:
         ["ALL", "High", "Medium", "Low"]
     )
 
+    show_test_records = st.checkbox(
+        "Show test records",
+        value=False,
+        help="Test and demo records are hidden by default."
+    )
+
     filtered_leads = leads.copy()
+
+    if not show_test_records and "is_test" in filtered_leads.columns:
+        filtered_leads = filtered_leads[
+            pd.to_numeric(
+                filtered_leads["is_test"], errors="coerce"
+            ).fillna(0) == 0
+        ]
 
     if filter_intent != "ALL":
         filtered_leads = filtered_leads[
@@ -1341,16 +1350,8 @@ if not leads.empty:
             leads["id"] == lead_id
         ].iloc[0]
 
-        name = row["customer_name"]
-        business = row["business_name"]
-
-        name = name if pd.notna(name) else "Unknown"
-
-        business = (
-            business
-            if pd.notna(business) and str(business).strip()
-            else "No Business Name"
-        )
+        name = display_text(row["customer_name"], "Name not provided")
+        business = display_text(row["business_name"], "No business name")
 
         return f"#{lead_id} - {name} ({business})"
 

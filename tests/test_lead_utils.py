@@ -1,6 +1,7 @@
 import pytest
 
 from lead_utils import (
+    display_text,
     classify_message, has_lead_data, is_rate_limited,
     sanitize_lead, validate_user_message,
 )
@@ -94,3 +95,9 @@ def test_intent_is_whitelisted():
     assert sanitize_lead({"intent": "HACK"})["intent"] == "INQUIRY"
     assert sanitize_lead({"intent": None})["intent"] == "INQUIRY"
     assert sanitize_lead({"intent": " Order "})["intent"] == "ORDER"
+
+
+def test_display_text_replaces_missing_values():
+    for missing in (None, float("nan"), "", "  ", "nan", "None"):
+        assert display_text(missing, "fallback") == "fallback"
+    assert display_text("  Ali ", "fallback") == "Ali"

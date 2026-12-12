@@ -140,3 +140,13 @@ def sanitize_lead(raw):
 def has_lead_data(lead):
     """True when at least one customer detail was found."""
     return any(lead.get(key) for key in _FIELD_LIMITS)
+
+
+def display_text(value, fallback):
+    """Text for the UI. Missing values (None, NaN, blank) become the fallback."""
+    if value is None:
+        return fallback
+    text = str(value).strip()
+    if not text or text.lower() in ("nan", "none", "nat"):
+        return fallback
+    return text
