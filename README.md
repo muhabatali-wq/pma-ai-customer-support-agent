@@ -12,13 +12,17 @@ The system chats with potential customers, classifies each request as an inquiry
 - Gemini-powered chatbot with conversation memory
 - ORDER / INQUIRY classification
 - Automatic lead extraction (name, business, email, phone, requirement)
-- Escalation handling (the bot never invents prices, order status or payment confirmation)
+- Replies in the customer's language, including Roman Urdu written in Latin letters only
+- Safe replies: the bot never invents prices, order status or payment confirmation, and never shows internal labels such as INQUIRY or ORDER
+- Owner alert for refund requests, complaints, payment problems and requests for a person (English and common Roman Urdu phrases). The email is sent once per chat, as soon as the customer has given an email address or phone number. Without contact details no alert is sent.
 
 **Lead management (admin dashboard)**
 - Lead search, filtering and status management
 - Automatic lead scoring and priority (High / Medium / Low)
 - Real vs test customer separation, manual conversation verification
-- Revenue tracking in PKR and USD (test records excluded)
+- Test and demo leads are hidden from the lead table by default (tick "Show test records" to see them)
+- Quick links to every section at the top of the page
+- Revenue tracking in PKR and USD (test records excluded). Recording a deal needs a chosen customer, an amount and a confirmation tick.
 - CSV export, password-protected admin access with lockout
 
 **Sales tools**
@@ -60,6 +64,7 @@ database.py              All PostgreSQL access
 notifications.py         Email sending
 reminder_worker.py       Reminder sender (disabled by default)
 migrate_sqlite_to_neon.py  One-time SQLite -> Neon migration helper
+mark_test_leads.py       Mark demo leads as Test (never deletes)
 tests/                   Automated tests (no network, no real DB, no real email)
 ```
 
@@ -126,6 +131,21 @@ python -m pytest -q
 
 Do not run tests with a real `DATABASE_URL` or Gmail credentials exported in your shell.
 
+## Managing demo and test data
+
+Demo leads should never be deleted. Mark them as Test instead: they then disappear from real analytics, the AI sales report, the proposal customer list and reminders, and the change can be undone.
+
+Run these on your own computer with `DATABASE_URL` set in `.env`. Back up the database first (for example, create a Neon branch).
+
+```bash
+python mark_test_leads.py                      # list leads with example.com / example.org emails
+python mark_test_leads.py --ids 3 5            # preview only, changes nothing
+python mark_test_leads.py --ids 3 5 --apply    # asks you to type yes, then marks as Test
+python mark_test_leads.py --ids 3 5 --undo --apply   # marks them as Real again
+```
+
+Use real lead numbers, not placeholders. Leads created by your own test chats (often with no name or email) must be marked the same way. Note that every test chat can create a new lead.
+
 ## Reminder automation safety
 
 - `reminder_worker.py` does nothing unless `REMINDERS_ENABLED=1`.
@@ -134,6 +154,14 @@ Do not run tests with a real `DATABASE_URL` or Gmail credentials exported in you
 - Reminders are only sent to real (non-test) leads with a valid email whose status is not Converted or Lost.
 - Due reminders are claimed atomically (`FOR UPDATE SKIP LOCKED`); a claim expires after 15 minutes. If the email is sent but the database update fails, a duplicate reminder is possible after the claim expires.
 - Scheduling accepts 1 to 30 days.
+
+## Known limitations
+
+- The owner alert for refunds and complaints is only sent after the customer shares an email or phone number. Check the Conversations section of the dashboard regularly.
+- The Roman Urdu phrase list is not exhaustive. Some messages may not raise an alert.
+- The dashboard loads whole tables, which will slow down when the data grows large.
+- If a reminder email is sent but the database update fails, the reminder can be sent again after the 15-minute claim expires.
+- Gemini, Gmail and the reminder worker are covered by mocked tests only. Real calls were never part of the automated tests.
 
 ## Security notes
 
