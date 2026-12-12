@@ -150,3 +150,27 @@ def display_text(value, fallback):
     if not text or text.lower() in ("nan", "none", "nat"):
         return fallback
     return text
+
+
+def exclude_test_proposals(records, test_lead_ids):
+    """Drop proposals that belong to test leads. Position 2 of a record is lead_id.
+
+    Proposals without a usable lead id are kept, so nothing disappears by accident.
+    """
+    hidden = set()
+    for value in test_lead_ids:
+        try:
+            hidden.add(int(value))
+        except (TypeError, ValueError):
+            continue
+
+    kept = []
+    for record in records:
+        try:
+            lead_id = int(record[2])
+        except (TypeError, ValueError, IndexError):
+            kept.append(record)
+            continue
+        if lead_id not in hidden:
+            kept.append(record)
+    return kept

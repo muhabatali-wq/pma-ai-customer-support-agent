@@ -1,6 +1,7 @@
 import pytest
 
 from lead_utils import (
+    exclude_test_proposals,
     display_text,
     classify_message, has_lead_data, is_rate_limited,
     sanitize_lead, validate_user_message,
@@ -101,3 +102,34 @@ def test_display_text_replaces_missing_values():
     for missing in (None, float("nan"), "", "  ", "nan", "None"):
         assert display_text(missing, "fallback") == "fallback"
     assert display_text("  Ali ", "fallback") == "Ali"
+
+
+def _proposal(proposal_id, lead_id):
+    return (proposal_id, f"PMA-{proposal_id}", lead_id, "Name", "Biz", "e@x.com",
+            "text", 0, "PKR", "t", "p.pdf", "Draft", "now", None)
+
+
+def test_exclude_test_proposals_hides_only_test_leads():
+    records = [_proposal(1, 5), _proposal(2, 7), _proposal(3, 8)]
+    kept = exclude_test_proposals(records, [5, 8])
+    assert [r[0] for r in kept] == [2]
+
+
+def test_exclude_test_proposals_keeps_unknown_lead_ids():
+    records = [_proposal(1, None), _proposal(2, "x"), _proposal(3, 9)]
+    kept = exclude_test_proposals(records, [9])
+    assert [r[0] for r in kept] == [1, 2]
+
+
+def test_exclude_test_proposals_accepts_numpy_style_ids():
+    class FakeInt:
+        def __int__(self):
+            return 5
+    kept = exclude_test_proposals([_proposal(1, 5)], [FakeInt()])
+    assert kept == []
+
+
+def test_exclude_test_proposals_with_nothing_to_hide():
+    records = [_proposal(1, 5)]
+    assert exclude_test_proposals(records, []) == records
+    assert exclude_test_proposals([], [5]) == []

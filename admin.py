@@ -24,7 +24,7 @@ from sales_assistant import generate_sales_analysis
 from ai_proposal import generate_ai_proposal
 from proposal_generator import create_proposal_pdf
 from theme import apply_theme
-from lead_utils import display_text
+from lead_utils import display_text, exclude_test_proposals
 from admin_auth import (
     MIN_PASSWORD_LENGTH,
     is_acceptable_password,
@@ -810,6 +810,19 @@ st.caption("View saved proposals and manage their status.")
 
 try:
     proposal_records = get_all_proposals()
+
+    show_test_proposals = st.checkbox(
+        "Show proposals of test records",
+        value=False,
+        key="show_test_proposals",
+        help="Proposals saved for test or demo leads are hidden by default."
+    )
+
+    if not show_test_proposals:
+        proposal_records = exclude_test_proposals(
+            proposal_records,
+            test_leads["id"].tolist()
+        )
 
     if proposal_records:
         proposal_columns = [
