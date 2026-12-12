@@ -66,6 +66,12 @@ def test_system_prompt_hides_internal_labels_from_customers():
         assert term in prompt.split("Never use internal labels")[1]
 
 
+def test_system_prompt_forbids_non_latin_script():
+    prompt = ai_agent.CUSTOMER_SYSTEM_INSTRUCTION
+    assert "Latin letters only" in prompt
+    assert "Never use Urdu, Arabic" in prompt
+
+
 def test_extraction_uses_real_newlines():
     _client().next_result = json.dumps({"customer_name": "Ali"})
     ai_agent.extract_customer_lead([
