@@ -14,6 +14,13 @@ POSITIVE = [
     "I haven\u2019t received my project",
     "My payment failed yesterday",
     "paisay wapas chahiye",
+    "mera refund chahiye",
+    "mujhe apne payment ka masla hai",
+    "mera order nahi aaya",
+    "paise kat gaye lekin order nahi mila",
+    "mujhe manager se baat karni hai",
+    "mujhe complaint karni hai",
+    "yeh to fraud hai",
 ]
 
 NEGATIVE = [
@@ -24,6 +31,11 @@ NEGATIVE = [
     "In order to start, what do you need?",
     "I need a chatbot to handle customer complaints",
     "I need an AI chatbot for fraud detection",
+    "mujhe apne store ke liye chatbot chahiye",
+    "mujhe website chahiye",
+    "payment gateway ke saath website banani hai",
+    "mujhe fraud detection wala chatbot chahiye",
+    "aap ki services kya hain",
     "",
     None,
 ]

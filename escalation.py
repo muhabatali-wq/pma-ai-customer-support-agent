@@ -30,6 +30,16 @@ _PHRASES = [
     "cancel my order", "cancel the order", "cancel my project",
     "paisay wapas", "paise wapas", "paisa wapas", "shikayat", "shikayet",
     "dhoka", "insan se baat",
+    # Roman Urdu: refunds, payment problems, complaints, asking for a person.
+    "refund chahiye", "refund chahta", "refund chahti", "refund chahte",
+    "refund do", "refund karo", "refund kar do", "refund wapas",
+    "payment ka masla", "payment ka maslah", "payment mein masla",
+    "payment me masla", "payment masla", "payment nahi",
+    "paise kat", "paisay kat", "paisa kat",
+    "order nahi aaya", "order nahi mila",
+    "complaint karni", "complaint karna", "meri complaint",
+    "insaan se baat", "manager se baat", "owner se baat", "team se baat",
+    "fraud ho", "fraud hai", "scam ho", "scam hai",
 ]
 
 _PHRASE_RE = re.compile(
