@@ -1340,137 +1340,142 @@ if not leads.empty:
         mime="text/csv"
     )
 
-    # LEAD STATUS MANAGEMENT
+    if not real_leads.empty:
 
-    st.divider()
-    st.subheader("Update Lead Status")
+        # LEAD STATUS MANAGEMENT
 
-    def format_lead(lead_id):
-        row = leads[
-            leads["id"] == lead_id
+        st.divider()
+        st.subheader("Update Lead Status")
+
+        def format_lead(lead_id):
+            row = leads[
+                leads["id"] == lead_id
+            ].iloc[0]
+
+            name = display_text(row["customer_name"], "Name not provided")
+            business = display_text(row["business_name"], "No business name")
+
+            return f"#{lead_id} - {name} ({business})"
+
+        selected_lead_id = st.selectbox(
+            "Select Customer for Status Update",
+            real_leads["id"].tolist(),
+            format_func=format_lead
+        )
+
+        selected_lead = real_leads[
+            real_leads["id"] == selected_lead_id
         ].iloc[0]
 
-        name = display_text(row["customer_name"], "Name not provided")
-        business = display_text(row["business_name"], "No business name")
+        current_status = selected_lead["lead_status"]
 
-        return f"#{lead_id} - {name} ({business})"
+        if pd.isna(current_status):
+            current_status = "New"
 
-    selected_lead_id = st.selectbox(
-        "Select Customer for Status Update",
-        real_leads["id"].tolist(),
-        format_func=format_lead
-    )
+        statuses = [
+            "New",
+            "Contacted",
+            "In Progress",
+            "Converted",
+            "Lost"
+        ]
 
-    selected_lead = real_leads[
-        real_leads["id"] == selected_lead_id
-    ].iloc[0]
+        if current_status not in statuses:
+            current_status = "New"
 
-    current_status = selected_lead["lead_status"]
+        with st.form("update_lead_status_form"):
 
-    if pd.isna(current_status):
-        current_status = "New"
+            new_status = st.selectbox(
+                "Lead Status",
+                statuses,
+                index=statuses.index(current_status)
+            )
 
-    statuses = [
-        "New",
-        "Contacted",
-        "In Progress",
-        "Converted",
-        "Lost"
-    ]
+            update_button = st.form_submit_button(
+                " Update Lead Status"
+            )
 
-    if current_status not in statuses:
-        current_status = "New"
+            if update_button:
 
-    with st.form("update_lead_status_form"):
-
-        new_status = st.selectbox(
-            "Lead Status",
-            statuses,
-            index=statuses.index(current_status)
-        )
-
-        update_button = st.form_submit_button(
-            " Update Lead Status"
-        )
-
-        if update_button:
-
-            try:
-                update_lead_status(selected_lead_id, new_status)
-            except Exception as error:
-                logger.exception("Lead status update failed.")
-                st.error(f"Lead status update failed: {error}")
-            else:
-                st.success(
-                    f"Lead #{selected_lead_id} status updated to {new_status}!"
-                )
-                st.rerun()
-
-    # RECORD CUSTOMER REVENUE
-
-    st.divider()
-    st.subheader("Record Customer Revenue")
-
-    if "revenue_message" in st.session_state:
-        st.success(st.session_state.pop("revenue_message"))
-
-    with st.form("record_customer_revenue_form", clear_on_submit=True):
-
-        revenue_lead_id = st.selectbox(
-            "Select Customer for Revenue",
-            real_leads["id"].tolist(),
-            index=None,
-            placeholder="Choose a customer",
-            format_func=format_lead,
-            key="revenue_customer_select"
-        )
-
-        revenue_amount = st.number_input(
-            "Deal Amount",
-            min_value=0.01,
-            value=None,
-            step=1.0,
-            placeholder="Enter amount",
-            key="revenue_amount_input"
-        )
-
-        revenue_currency = st.selectbox(
-            "Currency",
-            ["PKR", "USD"],
-            key="revenue_currency_select"
-        )
-
-        revenue_confirmed = st.checkbox(
-            "I confirm this deal is correct",
-            key="revenue_confirm"
-        )
-
-        save_revenue_button = st.form_submit_button(
-            " Save Customer Revenue"
-        )
-
-        if save_revenue_button:
-
-            if revenue_lead_id is None or revenue_amount is None:
-                st.error("Please select a customer and enter an amount.")
-            elif not revenue_confirmed:
-                st.error("Please tick the confirmation box.")
-            else:
                 try:
-                    update_lead_revenue(
-                        revenue_lead_id,
-                        revenue_amount,
-                        revenue_currency
-                    )
-
-                    st.session_state.revenue_message = (
-                        f"Revenue saved successfully: "
-                        f"{revenue_currency} {revenue_amount:,.2f}"
+                    update_lead_status(selected_lead_id, new_status)
+                except Exception as error:
+                    logger.exception("Lead status update failed.")
+                    st.error(f"Lead status update failed: {error}")
+                else:
+                    st.success(
+                        f"Lead #{selected_lead_id} status updated to {new_status}!"
                     )
                     st.rerun()
 
-                except Exception as error:
-                    st.error(f"Revenue update failed: {error}")
+        # RECORD CUSTOMER REVENUE
+
+        st.divider()
+        st.subheader("Record Customer Revenue")
+
+        if "revenue_message" in st.session_state:
+            st.success(st.session_state.pop("revenue_message"))
+
+        with st.form("record_customer_revenue_form", clear_on_submit=True):
+
+            revenue_lead_id = st.selectbox(
+                "Select Customer for Revenue",
+                real_leads["id"].tolist(),
+                index=None,
+                placeholder="Choose a customer",
+                format_func=format_lead,
+                key="revenue_customer_select"
+            )
+
+            revenue_amount = st.number_input(
+                "Deal Amount",
+                min_value=0.01,
+                value=None,
+                step=1.0,
+                placeholder="Enter amount",
+                key="revenue_amount_input"
+            )
+
+            revenue_currency = st.selectbox(
+                "Currency",
+                ["PKR", "USD"],
+                key="revenue_currency_select"
+            )
+
+            revenue_confirmed = st.checkbox(
+                "I confirm this deal is correct",
+                key="revenue_confirm"
+            )
+
+            save_revenue_button = st.form_submit_button(
+                " Save Customer Revenue"
+            )
+
+            if save_revenue_button:
+
+                if revenue_lead_id is None or revenue_amount is None:
+                    st.error("Please select a customer and enter an amount.")
+                elif not revenue_confirmed:
+                    st.error("Please tick the confirmation box.")
+                else:
+                    try:
+                        update_lead_revenue(
+                            revenue_lead_id,
+                            revenue_amount,
+                            revenue_currency
+                        )
+
+                        st.session_state.revenue_message = (
+                            f"Revenue saved successfully: "
+                            f"{revenue_currency} {revenue_amount:,.2f}"
+                        )
+                        st.rerun()
+
+                    except Exception as error:
+                        st.error(f"Revenue update failed: {error}")
+
+    else:
+        st.info("No real customer leads to update yet.")
 
 else:
     st.info("No customer leads available yet.")
